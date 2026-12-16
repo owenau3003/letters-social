@@ -1,57 +1,87 @@
 import { studentInfo } from "../data/posts";
-import Footer from "./Footer";
 
-function SidebarLeft({ postCount, activeTab, onSelectTab }) {
+function SidebarLeft({
+  activeTab,
+  onSelectTab,
+  showSearch,
+  onToggleSearch,
+  filterMode,
+  onExploreClick,
+  onCreateHint,
+  postCount
+}) {
   return (
-    <aside className="sidebar-left">
-      <div className="sidebar-card glass-card">
-        <div className="brand-block">
-          <div className="brand-emblem" aria-hidden="true">
-            <span>T</span>
-          </div>
-          <div className="brand-text">
-            <strong>{studentInfo.fullName}</strong>
-            <span className="brand-mssv">{studentInfo.studentId}</span>
-            <span className="brand-season">✦ Tết Bính Ngọ ✦</span>
-          </div>
-        </div>
+    <aside className="ig-nav-rail">
+      <div className="ig-nav-inner glass-card">
+        {/* Instagram-style Script Brand */}
+        <button
+          type="button"
+          className="ig-brand"
+          onClick={() => onSelectTab("feed")}
+        >
+          <span className="ig-brand-mark" aria-hidden="true">🏮</span>
+          <span className="ig-brand-text">
+            <span className="ig-brand-script">Letters Social</span>
+            <span className="ig-brand-sub">Tết Bính Ngọ 2026</span>
+          </span>
+        </button>
 
-        <nav className="sidebar-nav" aria-label="Điều hướng chính">
+        {/* Instagram Vertical Icon Menu */}
+        <nav className="ig-menu" aria-label="Điều hướng chính">
           <button
             type="button"
-            className={`nav-item ${activeTab === "feed" ? "active" : ""}`}
+            className={`ig-menu-item ${activeTab === "feed" && !showSearch && filterMode === "newest" ? "active" : ""}`}
             onClick={() => onSelectTab("feed")}
           >
-            <span className="nav-label">
-              <span aria-hidden="true">🏮</span> Bảng tin
-            </span>
-            <span className="nav-count">{postCount}</span>
+            <span className="ig-menu-icon" aria-hidden="true">🏠</span>
+            <span className="ig-menu-label">Trang chủ</span>
+            <span className="ig-menu-badge">{postCount}</span>
           </button>
 
           <button
             type="button"
-            className={`nav-item ${activeTab === "profile" ? "active" : ""}`}
+            className={`ig-menu-item ${showSearch ? "active" : ""}`}
+            onClick={onToggleSearch}
+          >
+            <span className="ig-menu-icon" aria-hidden="true">🔍</span>
+            <span className="ig-menu-label">Tìm kiếm</span>
+          </button>
+
+          <button
+            type="button"
+            className={`ig-menu-item ${activeTab === "feed" && filterMode === "mostLiked" ? "active" : ""}`}
+            onClick={onExploreClick}
+          >
+            <span className="ig-menu-icon" aria-hidden="true">🧭</span>
+            <span className="ig-menu-label">Khám phá</span>
+          </button>
+
+          <button
+            type="button"
+            className="ig-menu-item ig-menu-locked"
+            onClick={onCreateHint}
+            title="Form đăng bài sẽ mở ở Buổi 6"
+          >
+            <span className="ig-menu-icon" aria-hidden="true">➕</span>
+            <span className="ig-menu-label">Tạo bài</span>
+            <span className="ig-lock-tag">Buổi 6</span>
+          </button>
+
+          <button
+            type="button"
+            className={`ig-menu-item ${activeTab === "profile" ? "active" : ""}`}
             onClick={() => onSelectTab("profile")}
           >
-            <span className="nav-label">
-              <span aria-hidden="true">🧧</span> Trang cá nhân
-            </span>
+            <span className="ig-nav-avatar" aria-hidden="true">TT</span>
+            <span className="ig-menu-label">Trang cá nhân</span>
           </button>
         </nav>
 
-        <div className="sidebar-divider" />
-
-        <div className="mini-profile">
-          <div className="mini-avatar" aria-hidden="true">
-            TT
-          </div>
-          <div className="mini-profile-info">
-            <strong>{studentInfo.shortName}</strong>
-            <span>{studentInfo.handle}</span>
-          </div>
+        {/* Student Stamp at Bottom of Rail */}
+        <div className="ig-rail-student">
+          <strong>{studentInfo.fullName}</strong>
+          <span>MSSV: {studentInfo.studentId}</span>
         </div>
-
-        <Footer />
       </div>
     </aside>
   );

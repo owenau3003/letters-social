@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { studentInfo } from "../data/posts";
+import Footer from "./Footer";
 
 function getInitials(name) {
   const parts = name.trim().split(/\s+/);
@@ -8,18 +10,22 @@ function getInitials(name) {
 
 function SidebarRight({
   posts,
-  searchQuery,
-  onSearchChange,
-  filterMode,
-  onFilterChange,
+  onOpenProfile,
   notes,
   onAddNote,
   onToggleNote
 }) {
+  const [followedIds, setFollowedIds] = useState([1, 4]);
   const [noteInput, setNoteInput] = useState("");
 
   const totalLikes = posts.reduce((sum, p) => sum + p.likes, 0);
   const totalComments = posts.reduce((sum, p) => sum + (p.comments ?? 0), 0);
+
+  function toggleFollow(id) {
+    setFollowedIds(prev =>
+      prev.includes(id) ? prev.filter(item => item !== id) : [...prev, id]
+    );
+  }
 
   function handleNoteSubmit(e) {
     e.preventDefault();
@@ -30,106 +36,101 @@ function SidebarRight({
   }
 
   return (
-    <aside className="sidebar-right">
-      {/* Search & Filter */}
-      <section className="widget-card glass-card">
-        <h3 className="widget-title">
-          <span aria-hidden="true">🔍</span> Tìm kiếm &amp; Lọc bài
-        </h3>
-        <input
-          type="text"
-          className="search-input"
-          placeholder="Tìm theo tên hoặc nội dung..."
-          value={searchQuery}
-          onChange={e => onSearchChange(e.target.value)}
-        />
-        <div className="filter-chips">
+    <aside className="ig-right-rail">
+      {/* Classic Instagram Top-Right Account Row */}
+      <div className="ig-account-card glass-card">
+        <div className="ig-account-row">
+          <div className="ig-account-left">
+            <span className="ig-account-ring" aria-hidden="true">
+              <span className="ig-account-avatar">TT</span>
+            </span>
+            <div className="ig-account-info">
+              <strong>{studentInfo.handle}</strong>
+              <span>{studentInfo.fullName}</span>
+              <span className="ig-account-mssv">MSSV: {studentInfo.studentId}</span>
+            </div>
+          </div>
           <button
             type="button"
-            className={`chip ${filterMode === "newest" ? "active" : ""}`}
-            onClick={() => onFilterChange("newest")}
+            className="ig-text-link"
+            onClick={onOpenProfile}
           >
-            Mới nhất
-          </button>
-          <button
-            type="button"
-            className={`chip ${filterMode === "mostLiked" ? "active" : ""}`}
-            onClick={() => onFilterChange("mostLiked")}
-          >
-            Nhiều thích
-          </button>
-          <button
-            type="button"
-            className={`chip ${filterMode === "withImage" ? "active" : ""}`}
-            onClick={() => onFilterChange("withImage")}
-          >
-            Có ảnh
+            Hồ sơ
           </button>
         </div>
-      </section>
 
-      {/* Class Members & Live Stats */}
-      <section className="widget-card glass-card">
-        <h3 className="widget-title">
-          <span aria-hidden="true">🏮</span> Thành viên lớp học
-        </h3>
-
-        <div className="stats-grid">
-          <div className="stat-box">
+        <div className="ig-mini-stats">
+          <div>
             <strong>{posts.length}</strong>
             <span>Bài viết</span>
           </div>
-          <div className="stat-box">
+          <div>
             <strong>{totalLikes}</strong>
             <span>Lượt thích</span>
           </div>
-          <div className="stat-box">
+          <div>
             <strong>{totalComments}</strong>
             <span>Bình luận</span>
           </div>
         </div>
+      </div>
 
-        <ul className="member-list">
-          {posts.map(member => (
-            <li key={member.id} className="member-item">
-              <span
-                className="member-avatar"
-                style={{ background: member.avatarColor || "#b91c1c" }}
-                aria-hidden="true"
-              >
-                {getInitials(member.author)}
-              </span>
-              <div className="member-info">
-                <strong>{member.author}</strong>
-                <span>{member.status || "Thành viên lớp UDW"}</span>
-              </div>
-            </li>
-          ))}
+      {/* Classic Instagram "Gợi ý cho bạn" Suggestions */}
+      <section className="ig-suggest-card glass-card">
+        <div className="ig-suggest-head">
+          <h3>Gợi ý lớp Ứng dụng Web</h3>
+          <span>{posts.length} thành viên</span>
+        </div>
+
+        <ul className="ig-suggest-list">
+          {posts.map(member => {
+            const isFollowing = followedIds.includes(member.id);
+            return (
+              <li key={member.id} className="ig-suggest-item">
+                <div className="ig-suggest-user">
+                  <span
+                    className="ig-suggest-avatar"
+                    style={{ background: member.avatarColor || "#b91c1c" }}
+                    aria-hidden="true"
+                  >
+                    {getInitials(member.author)}
+                  </span>
+                  <div className="ig-suggest-meta">
+                    <strong>{member.author}</strong>
+                    <span>{member.status}</span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className={`ig-follow-btn ${isFollowing ? "following" : ""}`}
+                  onClick={() => toggleFollow(member.id)}
+                >
+                  {isFollowing ? "Đang theo dõi" : "Theo dõi"}
+                </button>
+              </li>
+            );
+          })}
         </ul>
       </section>
 
-      {/* Quick Spring Notes */}
-      <section className="widget-card glass-card">
-        <h3 className="widget-title">
-          <span aria-hidden="true">📝</span> Ghi chú đầu năm
-        </h3>
-
-        <form className="note-form" onSubmit={handleNoteSubmit}>
+      {/* Compact Spring Notes */}
+      <section className="ig-notes-card glass-card">
+        <h3 className="ig-notes-title">📝 Ghi chú đầu năm</h3>
+        <form className="ig-note-form" onSubmit={handleNoteSubmit}>
           <input
             type="text"
-            className="note-input"
+            className="ig-note-input"
             placeholder="Thêm việc cần nhớ..."
             value={noteInput}
             onChange={e => setNoteInput(e.target.value)}
           />
-          <button type="submit" className="note-add-btn" aria-label="Thêm ghi chú">
+          <button type="submit" className="ig-note-add" aria-label="Thêm ghi chú">
             +
           </button>
         </form>
-
-        <ul className="note-list">
+        <ul className="ig-note-list">
           {notes.map(note => (
-            <li key={note.id} className={`note-item ${note.done ? "done" : ""}`}>
+            <li key={note.id} className={`ig-note-item ${note.done ? "done" : ""}`}>
               <label>
                 <input
                   type="checkbox"
@@ -142,6 +143,8 @@ function SidebarRight({
           ))}
         </ul>
       </section>
+
+      <Footer />
     </aside>
   );
 }

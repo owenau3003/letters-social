@@ -9,8 +9,11 @@ function App() {
   const [posts, setPosts] = useState(initialPosts);
   const [showFeed, setShowFeed] = useState(true);
   const [activeTab, setActiveTab] = useState("feed");
+  const [selectedAuthor, setSelectedAuthor] = useState(null);
+  const [showSearch, setShowSearch] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [filterMode, setFilterMode] = useState("newest");
+  const [showCreateNotice, setShowCreateNotice] = useState(false);
   const [notes, setNotes] = useState(initialNotes);
 
   console.log("Render App");
@@ -33,6 +36,31 @@ function App() {
     );
   }
 
+  function handleSelectTab(tab) {
+    setActiveTab(tab);
+    if (tab === "feed") {
+      setShowSearch(false);
+      setFilterMode("newest");
+      setSelectedAuthor(null);
+    }
+  }
+
+  function handleToggleSearch() {
+    setActiveTab("feed");
+    setShowSearch(prev => !prev);
+  }
+
+  function handleExploreClick() {
+    setActiveTab("feed");
+    setShowSearch(false);
+    setFilterMode(prev => (prev === "mostLiked" ? "newest" : "mostLiked"));
+  }
+
+  function handleCreateHint() {
+    setActiveTab("feed");
+    setShowCreateNotice(prev => !prev);
+  }
+
   useEffect(() => {
     document.title = `Letters Social - ${posts.length} bài viết`;
   }, [posts.length]);
@@ -40,6 +68,7 @@ function App() {
   const query = searchQuery.trim().toLowerCase();
   const visiblePosts = posts
     .filter(post => {
+      if (selectedAuthor && post.author !== selectedAuthor) return false;
       if (filterMode === "withImage" && !post.image) return false;
       if (!query) return true;
       return (
@@ -61,94 +90,125 @@ function App() {
         <span className="petal petal-2">🌼</span>
         <span className="petal petal-3">🌸</span>
         <span className="petal petal-4">🌼</span>
-        <span className="petal petal-5">🌸</span>
       </div>
 
-      <div className="app-layout">
+      <div className="ig-layout">
         <SidebarLeft
-          postCount={posts.length}
           activeTab={activeTab}
-          onSelectTab={setActiveTab}
+          onSelectTab={handleSelectTab}
+          showSearch={showSearch}
+          onToggleSearch={handleToggleSearch}
+          filterMode={filterMode}
+          onExploreClick={handleExploreClick}
+          onCreateHint={handleCreateHint}
+          postCount={posts.length}
         />
 
-        <main className="main-column">
-          <Header
-            postCount={posts.length}
-            showFeed={showFeed}
-            onToggleFeed={() => setShowFeed(prev => !prev)}
-            activeTab={activeTab}
-          />
-
+        <main className="ig-center">
           {activeTab === "feed" ? (
             <>
-              {/* Read-only composer preview (Buổi 6 will enable posting) */}
-              <section className="composer-card glass-card" aria-label="Khung đăng bài chờ Buổi 6">
-                <textarea
-                  className="composer-input"
-                  rows={2}
-                  disabled
-                  placeholder="Tài ơi, đầu xuân hôm nay bạn muốn chia sẻ điều gì? (Form đăng bài sẽ mở ở Buổi 6)"
-                />
-                <div className="composer-footer">
-                  <button type="button" className="btn-ghost" disabled>
-                    <span aria-hidden="true">🖼️</span> Chọn ảnh từ máy
-                  </button>
-                  <button type="button" className="btn-primary btn-disabled" disabled>
-                    <span aria-hidden="true">🧧</span> Đăng bài
+              <Header
+                posts={posts}
+                selectedAuthor={selectedAuthor}
+                onSelectAuthor={setSelectedAuthor}
+                showFeed={showFeed}
+                onToggleFeed={() => setShowFeed(prev => !prev)}
+                showSearch={showSearch}
+                searchQuery={searchQuery}
+                onSearchChange={setSearchQuery}
+                filterMode={filterMode}
+                onFilterChange={setFilterMode}
+              />
+
+              {showCreateNotice && (
+                <div className="ig-notice glass-card" role="status">
+                  <span>
+                    🧧 Chức năng <strong>Tạo bài viết mới</strong> sẽ được triển khai ở <strong>Buổi 6</strong> (Controlled Form).
+                  </span>
+                  <button
+                    type="button"
+                    className="ig-notice-close"
+                    onClick={() => setShowCreateNotice(false)}
+                    aria-label="Đóng thông báo"
+                  >
+                    ✕
                   </button>
                 </div>
-              </section>
+              )}
 
               {showFeed ? (
                 <NewsFeed posts={visiblePosts} onLike={handleLike} />
               ) : (
-                <div className="empty-state glass-card">
+                <div className="ig-empty glass-card">
                   <span className="empty-icon" aria-hidden="true">🧧</span>
                   <p>
-                    Bảng tin đang tạm ẩn. Nhấn <strong>Hiện bảng tin</strong> để mở lại lời chúc đầu năm!
+                    Bảng tin đang tạm ẩn. Nhấn <strong>Hiện bảng tin</strong> để mở lại feed đầu xuân!
                   </p>
                 </div>
               )}
             </>
           ) : (
-            <section className="profile-card glass-card">
-              <div className="profile-banner">
-                <span className="profile-banner-pill">✦ {studentInfo.greeting} ✦</span>
+            /* Classic Instagram Profile Page with 3-Column Square Grid */
+            <section className="ig-profile glass-card">
+              <div className="ig-profile-top">
+                <div className="ig-profile-ring" aria-hidden="true">
+                  <div className="ig-profile-avatar">TT</div>
+                </div>
+
+                <div className="ig-profile-details">
+                  <div className="ig-profile-handle-row">
+                    <h1>{studentInfo.handle}</h1>
+                    <span className="spring-pill">✦ {studentInfo.greeting}</span>
+                    <button
+                      type="button"
+                      className="btn-tet btn-tet-sm"
+                      onClick={() => handleSelectTab("feed")}
+                    >
+                      Quay lại bảng tin
+                    </button>
+                  </div>
+
+                  <div className="ig-profile-counts">
+                    <span><strong>{posts.length}</strong> bài viết</span>
+                    <span><strong>{totalLikes}</strong> lượt thích</span>
+                    <span>MSSV <strong>{studentInfo.studentId}</strong></span>
+                  </div>
+
+                  <div className="ig-profile-bio">
+                    <strong>{studentInfo.fullName}</strong>
+                    <p>
+                      Môn {studentInfo.course} — Letters Social Mini 1.0 (React + Vite • Chủ đề Tết Việt).
+                    </p>
+                  </div>
+                </div>
               </div>
-              <div className="profile-body">
-                <div className="profile-avatar-lg" aria-hidden="true">
-                  TT
-                </div>
-                <h2>{studentInfo.fullName}</h2>
-                <p className="profile-handle">
-                  {studentInfo.handle} • MSSV: <strong>{studentInfo.studentId}</strong>
-                </p>
-                <p className="profile-bio">
-                  Sinh viên thực hành môn <strong>{studentInfo.course}</strong> — xây dựng mạng xã hội mini <em>Letters Social Mini 1.0</em> với React + Vite theo chủ đề Tết Việt.
-                </p>
 
-                <div className="profile-stats">
-                  <div className="stat-box">
-                    <strong>{posts.length}</strong>
-                    <span>Bài viết bảng tin</span>
-                  </div>
-                  <div className="stat-box">
-                    <strong>{totalLikes}</strong>
-                    <span>Tổng lượt thích</span>
-                  </div>
-                  <div className="stat-box">
-                    <strong>Buổi 5</strong>
-                    <span>React + Vite</span>
-                  </div>
-                </div>
+              <div className="ig-profile-tabbar">
+                <span className="ig-grid-tab active">⊞ BÀI VIẾT</span>
+              </div>
 
-                <button
-                  type="button"
-                  className="btn-primary"
-                  onClick={() => setActiveTab("feed")}
-                >
-                  🏮 Quay lại Bảng tin
-                </button>
+              <div className="ig-profile-grid">
+                {posts.map(post => (
+                  <button
+                    key={post.id}
+                    type="button"
+                    className="ig-grid-tile"
+                    onClick={() => handleLike(post.id)}
+                    title="Nhấn để Thích bài viết"
+                  >
+                    {post.image ? (
+                      <img src={post.image} alt={post.imageAlt || post.content} />
+                    ) : (
+                      <div className={`ig-grid-quote theme-${post.cardTheme || "crimson"}`}>
+                        <p>{post.content}</p>
+                      </div>
+                    )}
+                    <div className="ig-grid-overlay">
+                      <span>♥ {post.likes}</span>
+                      <span>💬 {post.comments ?? 0}</span>
+                    </div>
+                  </button>
+                ))}
               </div>
             </section>
           )}
@@ -156,10 +216,7 @@ function App() {
 
         <SidebarRight
           posts={posts}
-          searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
-          filterMode={filterMode}
-          onFilterChange={setFilterMode}
+          onOpenProfile={() => setActiveTab("profile")}
           notes={notes}
           onAddNote={handleAddNote}
           onToggleNote={handleToggleNote}

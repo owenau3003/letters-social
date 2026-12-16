@@ -10,11 +10,11 @@ function NewsFeed({ posts, onLike }) {
   }, []);
 
   return (
-    <section className="feed" aria-label="Danh sách bài viết">
+    <section className="ig-feed" aria-label="Bảng tin Instagram Letters Social">
       {posts.length === 0 ? (
-        <div className="empty-state glass-card">
+        <div className="ig-empty glass-card">
           <span className="empty-icon" aria-hidden="true">🏮</span>
-          <p>Không tìm thấy bài viết nào khớp với bộ lọc hiện tại.</p>
+          <p>Không tìm thấy bài viết phù hợp với bộ lọc hiện tại.</p>
         </div>
       ) : (
         posts.map(post => (
