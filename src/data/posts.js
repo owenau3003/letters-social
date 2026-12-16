@@ -1,4 +1,4 @@
-import postReactImg from "../assets/post-react.jpg";
+import postReactImg from "../assets/post-react-tet.svg";
 import postTetSocialImg from "../assets/post-tet-social.jpg";
 
 export const studentInfo = {
@@ -22,7 +22,7 @@ export const initialPosts = [
     status: "Đang code React đón Tết",
     avatarColor: "#dc2626",
     image: postReactImg,
-    imageAlt: "Góc học tập React với laptop, cà phê sữa đá và cành hoa đào"
+    imageAlt: "Banner đồ họa React + Vite chủ đề Tết Xuân Bính Ngọ 2026"
   },
   {
     id: 2,
