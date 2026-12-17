@@ -1,29 +1,763 @@
-import { useEffect, useState } from "react";
-import Header from "./components/Header";
-import NewsFeed from "./components/NewsFeed";
-import SidebarLeft from "./components/SidebarLeft";
-import SidebarRight from "./components/SidebarRight";
-import { initialNotes, initialPosts, studentInfo } from "./data/posts";
+import { useEffect, useMemo, useRef, useState } from "react";
+import AccountSwitcherModal from "./components/HopThoaiChuyenTaiKhoan";
+import CreatePostForm from "./components/FormTaoBaiViet";
+import CreateStoryModal from "./components/HopThoaiTaoTin";
+import EditProfileModal from "./components/HopThoaiSuaHoSo";
+import ExploreView from "./components/TrangKhamPha";
+import FollowListModal from "./components/HopThoaiTheoDoi";
+import Header from "./components/ThanhDauBangTin";
+import LiveModal from "./components/HopThoaiPhatTrucTiep";
+import MembersView from "./components/TrangThanhVien";
+import MessagesView from "./components/TrangTinNhan";
+import NewsFeed from "./components/BangTin";
+import PostDetailModal from "./components/HopThoaiChiTietBaiViet";
+import ProfileView from "./components/TrangCaNhan";
+import ReelsView from "./components/TrangReels";
+import SettingsView from "./components/TrangCaiDat";
+import SharePostModal from "./components/HopThoaiChiaSeBaiViet";
+import SidebarLeft from "./components/ThanhBenTrai";
+import SidebarRight from "./components/ThanhBenPhai";
+import StoryModal from "./components/HopThoaiXemTin";
+import SuggestedStrip from "./components/DaiGoiYThanhVien";
+import UserAvatar from "./components/AnhDaiDien";
+import {
+  dmAutoReplies,
+  initialCollections,
+  initialDmNotes,
+  initialHighlights,
+  initialMessages,
+  initialNotes,
+  initialNotifications,
+  initialPosts,
+  initialReels,
+  initialUsers,
+  studentInfo
+} from "./data/duLieuMau";
+
+const STORAGE_KEYS = {
+  userPosts: "letters-social-user-posts",
+  savedIds: "letters-social-saved-ids",
+  collections: "letters-social-collections",
+  followedAuthors: "letters-social-followed-authors",
+  closeFriends: "letters-social-close-friends",
+  profile: "letters-social-profile",
+  highlights: "letters-social-highlights",
+  messages: "letters-social-messages",
+  userStories: "letters-social-user-stories",
+  dmNote: "letters-social-my-dm-note",
+  theme: "letters-social-theme",
+  privateAccount: "letters-social-private"
+};
+
+function loadJson(key, fallback) {
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+    return parsed ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function loadInitialPosts() {
+  const saved = loadJson(STORAGE_KEYS.userPosts, []);
+  if (!Array.isArray(saved)) return initialPosts;
+  const initialIds = new Set(initialPosts.map(p => p.id));
+  const validSaved = saved
+    .filter(
+      item =>
+        item &&
+        typeof item.id === "number" &&
+        typeof item.content === "string" &&
+        !initialIds.has(item.id)
+    )
+    .map(item => ({
+      ...item,
+      commentList: Array.isArray(item.commentList) ? item.commentList : []
+    }));
+  return [...validSaved, ...initialPosts];
+}
+
+function formatNowTime() {
+  return new Date().toLocaleTimeString("vi-VN", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false
+  });
+}
+
+function loadInitialProfile() {
+  const saved = loadJson(STORAGE_KEYS.profile, {});
+  const customAvatar =
+    typeof saved?.avatarImage === "string" &&
+    saved.avatarImage.startsWith("data:image/")
+      ? saved.avatarImage
+      : studentInfo.avatarImage;
+  return {
+    ...studentInfo,
+    ...saved,
+    avatarImage: customAvatar
+  };
+}
 
 function App() {
-  const [posts, setPosts] = useState(initialPosts);
+  const [darkMode, setDarkMode] = useState(() => {
+    try {
+      return window.localStorage.getItem(STORAGE_KEYS.theme) === "dark";
+    } catch {
+      return false;
+    }
+  });
+  const [primaryProfile, setPrimaryProfile] = useState(loadInitialProfile);
+  const [userProfile, setUserProfile] = useState(loadInitialProfile);
+  const [isPrivateAccount, setIsPrivateAccount] = useState(() =>
+    Boolean(loadJson(STORAGE_KEYS.privateAccount, false))
+  );
+  const [autoReplyDm, setAutoReplyDm] = useState(true);
+  const [posts, setPosts] = useState(loadInitialPosts);
+  const [hiddenPostIds, setHiddenPostIds] = useState([]);
+  const [userStories, setUserStories] = useState(() =>
+    loadJson(STORAGE_KEYS.userStories, [])
+  );
+  const [savedPostIds, setSavedPostIds] = useState(() =>
+    loadJson(STORAGE_KEYS.savedIds, [1, 10])
+  );
+  const [collections, setCollections] = useState(() =>
+    loadJson(STORAGE_KEYS.collections, initialCollections)
+  );
+  const [followedAuthors, setFollowedAuthors] = useState(() =>
+    loadJson(STORAGE_KEYS.followedAuthors, [
+      "Nguyễn Minh Anh",
+      "Phạm Thu Hà",
+      "Đặng Khánh Linh",
+      "Phan Thảo Vy"
+    ])
+  );
+  const [closeFriendAuthors, setCloseFriendAuthors] = useState(() =>
+    loadJson(STORAGE_KEYS.closeFriends, [
+      "Nguyễn Minh Anh",
+      "Phạm Thu Hà",
+      "Phan Thảo Vy"
+    ])
+  );
+  const [highlights, setHighlights] = useState(() =>
+    loadJson(STORAGE_KEYS.highlights, initialHighlights)
+  );
+  const [messagesByHandle, setMessagesByHandle] = useState(() =>
+    loadJson(STORAGE_KEYS.messages, initialMessages)
+  );
+  const [typingHandle, setTypingHandle] = useState(null);
+  const [myDmNote, setMyDmNote] = useState(() =>
+    loadJson(STORAGE_KEYS.dmNote, "Đang hoàn thiện Letters Social 🏮")
+  );
+  const [activeDmHandle, setActiveDmHandle] = useState("minhanh.dev");
+  const [notifications, setNotifications] = useState(initialNotifications);
   const [showFeed, setShowFeed] = useState(true);
-  const [activeTab, setActiveTab] = useState("feed");
+  const [activeTab, setActiveTab] = useState("feed"); // "feed" | "explore" | "reels" | "members" | "messages" | "notifications" | "profile" | "settings"
+  const [exploreTag, setExploreTag] = useState("");
+  const [viewingProfileAuthor, setViewingProfileAuthor] = useState(null);
+  const [showEditProfile, setShowEditProfile] = useState(false);
+  const [showCreateStory, setShowCreateStory] = useState(false);
+  const [showAccountSwitcher, setShowAccountSwitcher] = useState(false);
+  const [shareModalPost, setShareModalPost] = useState(null);
+  const [liveModalState, setLiveModalState] = useState(null); // null | { isOwnLive: boolean }
+  const [followListMode, setFollowListMode] = useState(null);
   const [selectedAuthor, setSelectedAuthor] = useState(null);
   const [showSearch, setShowSearch] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [filterMode, setFilterMode] = useState("newest");
-  const [showCreateNotice, setShowCreateNotice] = useState(false);
+  const [showCreateForm, setShowCreateForm] = useState(false);
+  const [statusMessage, setStatusMessage] = useState("");
   const [notes, setNotes] = useState(initialNotes);
+  const [activeStoryIndex, setActiveStoryIndex] = useState(null);
+  const [viewedStories, setViewedStories] = useState([]);
+  const [detailPostId, setDetailPostId] = useState(null);
+  const composerTextareaRef = useRef(null);
+  const replyCounterRef = useRef(0);
 
   console.log("Render App");
 
-  function handleLike(id) {
+  const allSwitchableAccounts = useMemo(() => {
+    const classmates = initialUsers.map(u => ({
+      fullName: u.name,
+      shortName: u.shortName,
+      handle: u.handle,
+      role: u.role,
+      bio: u.bio,
+      greeting: studentInfo.greeting,
+      website: `letters-social.dev/${u.handle}`,
+      avatarColor: u.avatarColor,
+      avatarImage: u.avatarImage,
+      followersCount: u.followers,
+      isPrimary: false
+    }));
+    return [{ ...primaryProfile, isPrimary: true }, ...classmates];
+  }, [primaryProfile]);
+
+  const stories = useMemo(() => {
+    const combined = [];
+    const seen = new Set();
+
+    for (const st of userStories) {
+      const key = st.storyKey || `user-story-${st.id}`;
+      combined.push({ ...st, storyKey: key });
+      seen.add(st.author);
+    }
+
+    for (const post of posts) {
+      if (post.archived) continue;
+      if (!seen.has(post.author)) {
+        seen.add(post.author);
+        combined.push({ ...post, storyKey: post.author });
+      }
+    }
+    return combined;
+  }, [posts, userStories]);
+
+  function pushNotification(type, actor, message, avatarColor = "#b91c1c") {
+    setNotifications(prev => [
+      {
+        id: Date.now() + Math.floor(Math.random() * 1000),
+        type,
+        actor,
+        avatarColor,
+        message,
+        time: formatNowTime(),
+        unread: activeTab !== "notifications"
+      },
+      ...prev
+    ]);
+  }
+
+  function handleSelectAccount(account) {
+    setUserProfile(account);
+    setViewingProfileAuthor(null);
+    setStatusMessage(`🔄 Đã chuyển sang tài khoản ${account.fullName} (@${account.handle})!`);
+  }
+
+  function handleCreateStory(storyInput) {
+    const newStory = {
+      id: Date.now(),
+      storyKey: `user-story-${Date.now()}`,
+      author: userProfile.fullName,
+      handle: userProfile.handle,
+      shortName: storyInput.isCloseFriends
+        ? `${userProfile.shortName} 💚`
+        : `${userProfile.shortName} (Mới)`,
+      avatarColor: userProfile.avatarColor || "#b91c1c",
+      avatarImage: userProfile.avatarImage || "",
+      time: formatNowTime(),
+      ...storyInput,
+      isCustomStory: true
+    };
+    setUserStories(prev => [newStory, ...prev]);
+    setStatusMessage(
+      storyInput.isCloseFriends
+        ? "💚 Đã đăng Tin Bạn thân (vòng xanh lá)!"
+        : "📸 Đã đăng Tin 24h mới lên đầu bảng tin!"
+    );
+    pushNotification(
+      "post",
+      userProfile.fullName,
+      `vừa chia sẻ một Tin mới: "${newStory.content.slice(0, 50)}"`,
+      userProfile.avatarColor || "#b91c1c"
+    );
+  }
+
+  function handleSaveProfile(updated) {
+    const prevName = userProfile.fullName;
+    const prevHandle = userProfile.handle;
+    setUserProfile(updated);
+    if (updated.handle === primaryProfile.handle || prevHandle === primaryProfile.handle) {
+      setPrimaryProfile(updated);
+    }
     setPosts(prev =>
       prev.map(post =>
-        post.id === id ? { ...post, likes: post.likes + 1 } : post
+        post.isUserCreated &&
+        (post.author === prevName || post.handle === prevHandle)
+          ? {
+              ...post,
+              author: updated.fullName,
+              handle: updated.handle,
+              shortName: updated.shortName,
+              avatarColor: updated.avatarColor || post.avatarColor,
+              avatarImage: updated.avatarImage || post.avatarImage
+            }
+          : post
       )
     );
+    setStatusMessage("✅ Đã cập nhật thông tin trang cá nhân!");
+  }
+
+  function handleAddHighlight(hl) {
+    setHighlights(prev => [{ ...hl, id: `hl-${Date.now()}` }, ...prev]);
+    setStatusMessage(`✨ Đã thêm Tin nổi bật "${hl.title}" lên trang cá nhân!`);
+  }
+
+  function handleDeleteHighlight(id) {
+    setHighlights(prev => prev.filter(item => item.id !== id));
+    setStatusMessage("🗑️ Đã xóa Tin nổi bật.");
+  }
+
+  function handleAddCollection(name) {
+    const newCol = { id: `col-${Date.now()}`, name, postIds: [] };
+    setCollections(prev => [...prev, newCol]);
+    setStatusMessage(`🗂️ Đã tạo bộ sưu tập "${name}"!`);
+  }
+
+  function handleTogglePostCollection(postId, targetColId) {
+    setCollections(prev =>
+      prev.map(col => {
+        const without = col.postIds.filter(id => id !== postId);
+        if (col.id === targetColId) {
+          return { ...col, postIds: [...without, postId] };
+        }
+        return { ...col, postIds: without };
+      })
+    );
+    const colName = collections.find(c => c.id === targetColId)?.name;
+    setStatusMessage(
+      colName
+        ? `🗂️ Đã chuyển bài viết vào bộ sưu tập "${colName}"!`
+        : "🗂️ Đã gỡ bài viết khỏi bộ sưu tập."
+    );
+  }
+
+  function handleTogglePin(postId) {
+    let nextPinned = false;
+    setPosts(prev =>
+      prev.map(post => {
+        if (post.id !== postId) return post;
+        nextPinned = !post.pinned;
+        return { ...post, pinned: nextPinned };
+      })
+    );
+    setStatusMessage(
+      nextPinned
+        ? "📌 Đã ghim bài viết lên đầu trang cá nhân!"
+        : "📌 Đã bỏ ghim bài viết."
+    );
+  }
+
+  function handleToggleHideLikes(postId) {
+    let nextHidden = false;
+    setPosts(prev =>
+      prev.map(post => {
+        if (post.id !== postId) return post;
+        nextHidden = !post.hideLikes;
+        return { ...post, hideLikes: nextHidden };
+      })
+    );
+    setStatusMessage(
+      nextHidden
+        ? "🙈 Đã ẩn số lượt thích trên bài viết."
+        : "👁️ Đã hiện lại số lượt thích trên bài viết."
+    );
+  }
+
+  function handleToggleDisableComments(postId) {
+    let nextDisabled = false;
+    setPosts(prev =>
+      prev.map(post => {
+        if (post.id !== postId) return post;
+        nextDisabled = !post.commentsDisabled;
+        return { ...post, commentsDisabled: nextDisabled };
+      })
+    );
+    setStatusMessage(
+      nextDisabled
+        ? "🚫 Đã tắt tính năng bình luận cho bài viết."
+        : "💬 Đã bật lại tính năng bình luận cho bài viết."
+    );
+  }
+
+  function handleArchivePost(postId) {
+    setPosts(prev =>
+      prev.map(post => (post.id === postId ? { ...post, archived: true } : post))
+    );
+    setStatusMessage("📦 Đã lưu trữ bài viết! Bạn có thể khôi phục trong ⚙️ Cài đặt.");
+  }
+
+  function handleRestoreArchivedPost(postId) {
+    setPosts(prev =>
+      prev.map(post => (post.id === postId ? { ...post, archived: false } : post))
+    );
+    setStatusMessage("✨ Đã khôi phục bài viết lên bảng tin!");
+  }
+
+  function handleVotePoll(postId, optionId) {
+    setPosts(prev =>
+      prev.map(post => {
+        if (post.id !== postId || !post.poll) return post;
+        const prevVote = post.poll.votedOptionId;
+        if (prevVote === optionId) return post;
+        const nextOptions = post.poll.options.map(opt => {
+          if (opt.id === optionId) return { ...opt, votes: (opt.votes || 0) + 1 };
+          if (opt.id === prevVote) return { ...opt, votes: Math.max(0, (opt.votes || 0) - 1) };
+          return opt;
+        });
+        return {
+          ...post,
+          poll: {
+            ...post.poll,
+            options: nextOptions,
+            votedOptionId: optionId
+          }
+        };
+      })
+    );
+  }
+
+  function handleEditPost(postId, newContent, newHashtag) {
+    setPosts(prev =>
+      prev.map(post =>
+        post.id === postId
+          ? { ...post, content: newContent, hashtag: newHashtag }
+          : post
+      )
+    );
+    setStatusMessage("✏️ Đã cập nhật nội dung bài viết!");
+  }
+
+  function handleHidePost(postId) {
+    setHiddenPostIds(prev => (prev.includes(postId) ? prev : [...prev, postId]));
+    setStatusMessage("🙈 Đã ẩn bài viết. Bạn có thể hiện lại trong ⚙️ Cài đặt.");
+  }
+
+  function handleUnhidePost(postId) {
+    setHiddenPostIds(prev => prev.filter(id => id !== postId));
+    setStatusMessage("👁️ Đã hiện lại bài viết trên bảng tin.");
+  }
+
+  function handleToggleCloseFriend(authorName) {
+    setCloseFriendAuthors(prev =>
+      prev.includes(authorName)
+        ? prev.filter(n => n !== authorName)
+        : [...prev, authorName]
+    );
+  }
+
+  function handleClickHashtag(tag) {
+    setExploreTag(tag);
+    setActiveTab("explore");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function handleSendMessage(handle, payload) {
+    const normalized =
+      typeof payload === "string" ? { text: payload } : payload;
+    const newMsg = {
+      id: Date.now() + Math.floor(Math.random() * 1000),
+      sender: "me",
+      text: normalized.text || "",
+      image: normalized.image || undefined,
+      sharedPost: normalized.sharedPost || undefined,
+      time: formatNowTime()
+    };
+    setMessagesByHandle(prev => ({
+      ...prev,
+      [handle]: [...(prev[handle] || []), newMsg]
+    }));
+
+    if (autoReplyDm) {
+      setTypingHandle(handle);
+      const replyText =
+        dmAutoReplies[replyCounterRef.current % dmAutoReplies.length];
+      replyCounterRef.current += 1;
+      window.setTimeout(() => {
+        setTypingHandle(prev => (prev === handle ? null : prev));
+        setMessagesByHandle(prev => ({
+          ...prev,
+          [handle]: [
+            ...(prev[handle] || []),
+            {
+              id: Date.now() + Math.floor(Math.random() * 1000),
+              sender: "them",
+              text: replyText,
+              time: formatNowTime()
+            }
+          ]
+        }));
+      }, 1300);
+    }
+  }
+
+  function handleReactMessage(handle, msgId, emoji) {
+    setMessagesByHandle(prev => ({
+      ...prev,
+      [handle]: (prev[handle] || []).map(msg =>
+        msg.id === msgId
+          ? { ...msg, reaction: msg.reaction === emoji ? "" : emoji }
+          : msg
+      )
+    }));
+  }
+
+  function handleSendPostToUser(user, post, note) {
+    handleSendMessage(user.handle, {
+      text: note || "",
+      sharedPost: {
+        id: post.id,
+        handle: post.handle || "udw",
+        author: post.author,
+        content: post.content
+      }
+    });
+    setStatusMessage(`✈️ Đã gửi bài viết cho ${user.name} qua Tin nhắn!`);
+  }
+
+  function handleOpenDirectMessage(handle) {
+    setActiveDmHandle(handle);
+    setActiveTab("messages");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function handleOpenUserProfile(authorName) {
+    if (
+      !authorName ||
+      authorName === userProfile.fullName ||
+      authorName === userProfile.handle
+    ) {
+      setViewingProfileAuthor(null);
+    } else {
+      setViewingProfileAuthor(authorName);
+    }
+    setActiveTab("profile");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function handleShareProfile(profile) {
+    const shareUrl = `Letters Social • ${profile.fullName} (@${profile.handle})`;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(shareUrl).catch(() => {});
+    }
+    setStatusMessage(`🔗 Đã sao chép liên kết trang cá nhân @${profile.handle}!`);
+  }
+
+  function handleCopyPostLink(post) {
+    const shareText = `${post.author} (@${post.handle || "udw"}): "${post.content}" ${post.hashtag || ""}`.trim();
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(shareText).catch(() => {});
+    }
+    setStatusMessage(`🔗 Đã sao chép nội dung bài viết của ${post.author}!`);
+  }
+
+  function handleToggleLike(id) {
+    const target = posts.find(p => p.id === id);
+    if (!target) return;
+    const willLike = !target.liked;
+
+    setPosts(prev =>
+      prev.map(post =>
+        post.id === id
+          ? {
+              ...post,
+              liked: willLike,
+              likes: Math.max(0, post.likes + (willLike ? 1 : -1))
+            }
+          : post
+      )
+    );
+
+    if (willLike) {
+      pushNotification(
+        "like",
+        userProfile.fullName,
+        `đã thích bài viết của ${target.author}.`,
+        "#dc2626"
+      );
+    }
+  }
+
+  function handleDoubleTapLike(id) {
+    const target = posts.find(p => p.id === id);
+    if (!target || target.liked) return;
+
+    setPosts(prev =>
+      prev.map(post =>
+        post.id === id ? { ...post, liked: true, likes: post.likes + 1 } : post
+      )
+    );
+    pushNotification(
+      "like",
+      userProfile.fullName,
+      `đã thả tim bài viết của ${target.author}.`,
+      "#dc2626"
+    );
+  }
+
+  function handleToggleSave(id) {
+    const isCurrentlySaved = savedPostIds.includes(id);
+    setSavedPostIds(prev =>
+      isCurrentlySaved ? prev.filter(item => item !== id) : [id, ...prev]
+    );
+    setStatusMessage(
+      isCurrentlySaved
+        ? "📑 Đã bỏ lưu bài viết khỏi bộ sưu tập."
+        : "🔖 Đã lưu bài viết vào Trang cá nhân → Đã lưu!"
+    );
+  }
+
+  function handleAddComment(postId, text) {
+    const target = posts.find(p => p.id === postId);
+    const newComment = {
+      id: Date.now() + Math.floor(Math.random() * 1000),
+      author: userProfile.fullName,
+      handle: userProfile.handle,
+      text,
+      time: formatNowTime(),
+      likes: 0,
+      liked: false,
+      isOwn: true
+    };
+
+    setPosts(prev =>
+      prev.map(post => {
+        if (post.id !== postId) return post;
+        const nextList = [...(post.commentList || []), newComment];
+        return {
+          ...post,
+          commentList: nextList,
+          comments: nextList.length
+        };
+      })
+    );
+
+    if (target) {
+      pushNotification(
+        "comment",
+        userProfile.fullName,
+        `đã bình luận trong bài viết của ${target.author}: "${text}"`,
+        "#b45309"
+      );
+    }
+  }
+
+  function handleToggleCommentLike(postId, commentId) {
+    setPosts(prev =>
+      prev.map(post => {
+        if (post.id !== postId) return post;
+        return {
+          ...post,
+          commentList: (post.commentList || []).map(comment => {
+            if (comment.id !== commentId) return comment;
+            const willLike = !comment.liked;
+            return {
+              ...comment,
+              liked: willLike,
+              likes: Math.max(0, (comment.likes || 0) + (willLike ? 1 : -1))
+            };
+          })
+        };
+      })
+    );
+  }
+
+  function handleDeleteComment(postId, commentId) {
+    setPosts(prev =>
+      prev.map(post => {
+        if (post.id !== postId) return post;
+        const nextList = (post.commentList || []).filter(c => c.id !== commentId);
+        return {
+          ...post,
+          commentList: nextList,
+          comments: nextList.length
+        };
+      })
+    );
+  }
+
+  function handleCreatePost(newPostData) {
+    setPosts(prev => {
+      const nextId = prev.reduce((max, item) => Math.max(max, item.id), 0) + 1;
+      const newPost = {
+        ...newPostData,
+        id: nextId,
+        likes: 0,
+        liked: false,
+        comments: 0,
+        commentList: [],
+        pinned: false,
+        archived: false,
+        isUserCreated: true
+      };
+      return [newPost, ...prev];
+    });
+    setActiveTab("feed");
+    setShowFeed(true);
+    setShowCreateForm(false);
+    setSelectedAuthor(null);
+    setSearchQuery("");
+    setFilterMode("newest");
+    setStatusMessage("🎉 Đã đăng bài viết mới lên bảng tin!");
+    pushNotification(
+      "post",
+      newPostData.author,
+      `vừa đăng một bài viết mới: "${newPostData.content.slice(0, 60)}"`,
+      newPostData.avatarColor || "#b91c1c"
+    );
+  }
+
+  function handleDeletePost(id) {
+    setPosts(prev => prev.filter(post => post.id !== id));
+    setSavedPostIds(prev => prev.filter(savedId => savedId !== id));
+    setStatusMessage("🗑️ Đã xóa bài viết khỏi bảng tin.");
+  }
+
+  function handleToggleFollow(member) {
+    const isFollowing = followedAuthors.includes(member.author);
+    setFollowedAuthors(prev =>
+      isFollowing
+        ? prev.filter(name => name !== member.author)
+        : [...prev, member.author]
+    );
+    if (!isFollowing) {
+      pushNotification(
+        "follow",
+        userProfile.fullName,
+        `đã bắt đầu theo dõi ${member.author}.`,
+        member.avatarColor || "#b91c1c"
+      );
+      setStatusMessage(`✨ Bạn đã theo dõi ${member.author}!`);
+    }
+  }
+
+  function handleOpenStory(index) {
+    setActiveStoryIndex(index);
+    const story = stories[index];
+    const key = story?.storyKey || story?.author;
+    if (key && !viewedStories.includes(key)) {
+      setViewedStories(prev => [...prev, key]);
+    }
+  }
+
+  function handleChangeStoryIndex(nextIndex) {
+    setActiveStoryIndex(nextIndex);
+    const story = stories[nextIndex];
+    const key = story?.storyKey || story?.author;
+    if (key && !viewedStories.includes(key)) {
+      setViewedStories(prev => [...prev, key]);
+    }
+  }
+
+  function handleStoryReact(story, emoji) {
+    setStatusMessage(`Đã thả ${emoji} vào tin của ${story.author}!`);
+    pushNotification(
+      "like",
+      userProfile.fullName,
+      `đã thả cảm xúc ${emoji} vào tin của ${story.author}.`,
+      story.avatarColor || "#dc2626"
+    );
+  }
+
+  function handleStoryReply(story, text) {
+    if (!story.isCustomStory) {
+      handleAddComment(story.id, `[Trả lời tin] ${text}`);
+    } else if (story.handle) {
+      handleSendMessage(story.handle, { text: `[Trả lời tin] ${text}` });
+    }
+    setStatusMessage(`💬 Đã gửi tin nhắn trả lời tin của ${story.author}!`);
   }
 
   function handleAddNote(text) {
@@ -36,13 +770,53 @@ function App() {
     );
   }
 
+  function handleResetDemo() {
+    try {
+      for (const key of Object.values(STORAGE_KEYS)) {
+        window.localStorage.removeItem(key);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    setPrimaryProfile(studentInfo);
+    setUserProfile(studentInfo);
+    setPosts(initialPosts);
+    setHiddenPostIds([]);
+    setUserStories([]);
+    setSavedPostIds([1, 10]);
+    setCollections(initialCollections);
+    setFollowedAuthors([
+      "Nguyễn Minh Anh",
+      "Phạm Thu Hà",
+      "Đặng Khánh Linh",
+      "Phan Thảo Vy"
+    ]);
+    setCloseFriendAuthors(["Nguyễn Minh Anh", "Phạm Thu Hà", "Phan Thảo Vy"]);
+    setHighlights(initialHighlights);
+    setMessagesByHandle(initialMessages);
+    setMyDmNote("Đang hoàn thiện Letters Social 🏮");
+    setNotifications(initialNotifications);
+    setIsPrivateAccount(false);
+    setDarkMode(false);
+    setActiveTab("feed");
+    setStatusMessage("♻️ Đã khôi phục toàn bộ dữ liệu mẫu mặc định!");
+  }
+
   function handleSelectTab(tab) {
     setActiveTab(tab);
     if (tab === "feed") {
       setShowSearch(false);
+      setShowCreateForm(false);
       setFilterMode("newest");
       setSelectedAuthor(null);
+    } else if (tab === "explore") {
+      setExploreTag("");
+    } else if (tab === "profile") {
+      setViewingProfileAuthor(null);
+    } else if (tab === "notifications") {
+      setNotifications(prev => prev.map(item => ({ ...item, unread: false })));
     }
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   function handleToggleSearch() {
@@ -50,38 +824,144 @@ function App() {
     setShowSearch(prev => !prev);
   }
 
-  function handleExploreClick() {
+  function handleOpenCreate() {
     setActiveTab("feed");
-    setShowSearch(false);
-    setFilterMode(prev => (prev === "mostLiked" ? "newest" : "mostLiked"));
+    setShowCreateForm(true);
+    setTimeout(() => {
+      composerTextareaRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "center"
+      });
+      composerTextareaRef.current?.focus();
+    }, 60);
   }
 
-  function handleCreateHint() {
+  function handleSelectAuthorFromAnywhere(author) {
     setActiveTab("feed");
-    setShowCreateNotice(prev => !prev);
+    setShowFeed(true);
+    setSelectedAuthor(author);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   useEffect(() => {
-    document.title = `Letters Social - ${posts.length} bài viết`;
-  }, [posts.length]);
+    document.title = "Letters Social";
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = darkMode ? "dark" : "light";
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.theme, darkMode ? "dark" : "light");
+    } catch {
+      // Ignore storage errors
+    }
+  }, [darkMode]);
+
+  useEffect(() => {
+    try {
+      const userPosts = posts.filter(post => post.isUserCreated);
+      window.localStorage.setItem(STORAGE_KEYS.userPosts, JSON.stringify(userPosts));
+    } catch {
+      // Ignore storage errors
+    }
+  }, [posts]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.savedIds, JSON.stringify(savedPostIds));
+      window.localStorage.setItem(STORAGE_KEYS.collections, JSON.stringify(collections));
+      window.localStorage.setItem(STORAGE_KEYS.followedAuthors, JSON.stringify(followedAuthors));
+      window.localStorage.setItem(STORAGE_KEYS.closeFriends, JSON.stringify(closeFriendAuthors));
+      window.localStorage.setItem(STORAGE_KEYS.profile, JSON.stringify(primaryProfile));
+      window.localStorage.setItem(STORAGE_KEYS.highlights, JSON.stringify(highlights));
+      window.localStorage.setItem(STORAGE_KEYS.messages, JSON.stringify(messagesByHandle));
+      window.localStorage.setItem(STORAGE_KEYS.userStories, JSON.stringify(userStories));
+      window.localStorage.setItem(STORAGE_KEYS.dmNote, JSON.stringify(myDmNote));
+      window.localStorage.setItem(STORAGE_KEYS.privateAccount, JSON.stringify(isPrivateAccount));
+    } catch {
+      // Ignore storage errors
+    }
+  }, [
+    savedPostIds,
+    collections,
+    followedAuthors,
+    closeFriendAuthors,
+    primaryProfile,
+    highlights,
+    messagesByHandle,
+    userStories,
+    myDmNote,
+    isPrivateAccount
+  ]);
+
+  useEffect(() => {
+    if (!statusMessage) return;
+    const timer = window.setTimeout(() => setStatusMessage(""), 3500);
+    return () => window.clearTimeout(timer);
+  }, [statusMessage]);
 
   const query = searchQuery.trim().toLowerCase();
-  const visiblePosts = posts
-    .filter(post => {
-      if (selectedAuthor && post.author !== selectedAuthor) return false;
-      if (filterMode === "withImage" && !post.image) return false;
-      if (!query) return true;
-      return (
-        post.author.toLowerCase().includes(query) ||
-        post.content.toLowerCase().includes(query)
-      );
-    })
-    .sort((a, b) => {
-      if (filterMode === "mostLiked") return b.likes - a.likes;
-      return a.id - b.id;
-    });
+  const nonArchivedPosts = posts.filter(post => !post.archived);
+  const filteredPosts = nonArchivedPosts.filter(post => {
+    if (hiddenPostIds.includes(post.id)) return false;
+    if (selectedAuthor && post.author !== selectedAuthor) return false;
+    if (filterMode === "withImage" && !post.image && !(post.images && post.images.length)) {
+      return false;
+    }
+    if (filterMode === "following" && !followedAuthors.includes(post.author)) {
+      return false;
+    }
+    if (!query) return true;
+    return (
+      post.author.toLowerCase().includes(query) ||
+      post.content.toLowerCase().includes(query) ||
+      (post.hashtag || "").toLowerCase().includes(query)
+    );
+  });
 
-  const totalLikes = posts.reduce((sum, p) => sum + p.likes, 0);
+  const visiblePosts =
+    filterMode === "mostLiked"
+      ? [...filteredPosts].sort((a, b) => b.likes - a.likes)
+      : filteredPosts;
+
+  const unreadNotifications = notifications.filter(n => n.unread).length;
+  const detailPost =
+    detailPostId !== null ? posts.find(p => p.id === detailPostId) || null : null;
+
+  const viewedMember = viewingProfileAuthor
+    ? initialUsers.find(u => u.name === viewingProfileAuthor)
+    : null;
+
+  const activeProfileData = viewedMember
+    ? {
+        id: viewedMember.id,
+        fullName: viewedMember.name,
+        shortName: viewedMember.shortName,
+        handle: viewedMember.handle,
+        role: viewedMember.role,
+        bio: viewedMember.bio,
+        status: viewedMember.status,
+        website: `letters-social.dev/${viewedMember.handle}`,
+        avatarColor: viewedMember.avatarColor,
+        avatarImage: viewedMember.avatarImage,
+        followers: viewedMember.followers
+      }
+    : userProfile;
+
+  const isViewingOwnProfile = !viewedMember;
+
+  const followModalUsers =
+    followListMode === "following"
+      ? initialUsers.filter(u => followedAuthors.includes(u.name))
+      : initialUsers;
+
+  const liveHostProfile = liveModalState?.isOwnLive
+    ? userProfile
+    : {
+        fullName: "Phạm Thu Hà",
+        handle: "thuha.ui",
+        avatarColor: "#b45309",
+        avatarImage: initialUsers[3]?.avatarImage
+      };
 
   return (
     <div className="app-shell">
@@ -92,25 +972,113 @@ function App() {
         <span className="petal petal-4">🌼</span>
       </div>
 
+      {/* Native Instagram Mobile Top App Bar (<= 767px) */}
+      <div className="ig-mobile-topbar glass-card">
+        <button
+          type="button"
+          className="mobile-brand-btn"
+          onClick={() => handleSelectTab("feed")}
+        >
+          <span aria-hidden="true">🏮</span>
+          <span className="mobile-brand-script">Letters Social</span>
+        </button>
+
+        <div className="mobile-topbar-actions">
+          <button
+            type="button"
+            className="mobile-top-icon"
+            onClick={() => setDarkMode(prev => !prev)}
+            aria-label={darkMode ? "Giao diện sáng" : "Giao diện tối"}
+            title={darkMode ? "Giao diện sáng" : "Giao diện tối"}
+          >
+            {darkMode ? "☀️" : "🌙"}
+          </button>
+          <button
+            type="button"
+            className={`mobile-top-icon ${showSearch ? "active" : ""}`}
+            onClick={handleToggleSearch}
+            aria-label="Tìm kiếm"
+            title="Tìm kiếm"
+          >
+            🔍
+          </button>
+          <button
+            type="button"
+            className={`mobile-top-icon ${activeTab === "notifications" ? "active" : ""}`}
+            onClick={() => handleSelectTab("notifications")}
+            aria-label="Thông báo"
+            title="Thông báo"
+          >
+            🔔
+            {unreadNotifications > 0 && (
+              <span className="mobile-unread-dot">{unreadNotifications}</span>
+            )}
+          </button>
+          <button
+            type="button"
+            className={`mobile-top-icon ${activeTab === "messages" ? "active" : ""}`}
+            onClick={() => handleSelectTab("messages")}
+            aria-label="Tin nhắn"
+            title="Tin nhắn"
+          >
+            💬
+          </button>
+          <button
+            type="button"
+            className={`mobile-top-icon ${activeTab === "settings" ? "active" : ""}`}
+            onClick={() => handleSelectTab("settings")}
+            aria-label="Cài đặt"
+            title="Cài đặt"
+          >
+            ⚙️
+          </button>
+        </div>
+      </div>
+
       <div className="ig-layout">
         <SidebarLeft
+          userProfile={userProfile}
           activeTab={activeTab}
           onSelectTab={handleSelectTab}
           showSearch={showSearch}
           onToggleSearch={handleToggleSearch}
-          filterMode={filterMode}
-          onExploreClick={handleExploreClick}
-          onCreateHint={handleCreateHint}
-          postCount={posts.length}
+          showCreateForm={showCreateForm}
+          onOpenCreate={handleOpenCreate}
+          postCount={nonArchivedPosts.length}
+          memberCount={initialUsers.length}
+          unreadNotifications={unreadNotifications}
+          darkMode={darkMode}
+          onToggleDarkMode={() => setDarkMode(prev => !prev)}
         />
 
         <main className="ig-center">
-          {activeTab === "feed" ? (
+          {statusMessage && (
+            <div className="ig-notice ig-notice-success glass-card" role="status">
+              <span>{statusMessage}</span>
+              <button
+                type="button"
+                className="ig-notice-close"
+                onClick={() => setStatusMessage("")}
+                aria-label="Đóng thông báo"
+              >
+                ✕
+              </button>
+            </div>
+          )}
+
+          {activeTab === "feed" && (
             <>
               <Header
-                posts={posts}
+                userProfile={userProfile}
+                posts={nonArchivedPosts}
+                stories={stories}
+                viewedStories={viewedStories}
+                closeFriendAuthors={closeFriendAuthors}
                 selectedAuthor={selectedAuthor}
                 onSelectAuthor={setSelectedAuthor}
+                onOpenStory={handleOpenStory}
+                onOpenCreateStory={() => setShowCreateStory(true)}
+                onOpenLive={isOwn => setLiveModalState({ isOwnLive: Boolean(isOwn) })}
                 showFeed={showFeed}
                 onToggleFeed={() => setShowFeed(prev => !prev)}
                 showSearch={showSearch}
@@ -120,24 +1088,47 @@ function App() {
                 onFilterChange={setFilterMode}
               />
 
-              {showCreateNotice && (
-                <div className="ig-notice glass-card" role="status">
-                  <span>
-                    🧧 Chức năng <strong>Tạo bài viết mới</strong> sẽ được triển khai ở <strong>Buổi 6</strong> (Controlled Form).
-                  </span>
-                  <button
-                    type="button"
-                    className="ig-notice-close"
-                    onClick={() => setShowCreateNotice(false)}
-                    aria-label="Đóng thông báo"
-                  >
-                    ✕
-                  </button>
-                </div>
-              )}
+              <CreatePostForm
+                key={userProfile.handle}
+                userProfile={userProfile}
+                isOpen={showCreateForm}
+                onOpen={handleOpenCreate}
+                onClose={() => setShowCreateForm(false)}
+                onCreatePost={handleCreatePost}
+                textareaRef={composerTextareaRef}
+              />
+
+              <SuggestedStrip
+                users={initialUsers}
+                followedAuthors={followedAuthors}
+                onToggleFollow={handleToggleFollow}
+                onOpenUserProfile={handleOpenUserProfile}
+                onViewAll={() => handleSelectTab("members")}
+              />
 
               {showFeed ? (
-                <NewsFeed posts={visiblePosts} onLike={handleLike} />
+                <NewsFeed
+                  posts={visiblePosts}
+                  savedPostIds={savedPostIds}
+                  currentUserFullName={userProfile.fullName}
+                  onToggleLike={handleToggleLike}
+                  onDoubleTapLike={handleDoubleTapLike}
+                  onToggleSave={handleToggleSave}
+                  onTogglePin={handleTogglePin}
+                  onToggleHideLikes={handleToggleHideLikes}
+                  onToggleDisableComments={handleToggleDisableComments}
+                  onArchivePost={handleArchivePost}
+                  onHidePost={handleHidePost}
+                  onVotePoll={handleVotePoll}
+                  onShare={post => setShareModalPost(post)}
+                  onAddComment={handleAddComment}
+                  onToggleCommentLike={handleToggleCommentLike}
+                  onDeleteComment={handleDeleteComment}
+                  onDelete={handleDeletePost}
+                  onOpenDetail={setDetailPostId}
+                  onOpenAuthorProfile={handleOpenUserProfile}
+                  onClickHashtag={handleClickHashtag}
+                />
               ) : (
                 <div className="ig-empty glass-card">
                   <span className="empty-icon" aria-hidden="true">🧧</span>
@@ -147,81 +1138,290 @@ function App() {
                 </div>
               )}
             </>
-          ) : (
-            /* Classic Instagram Profile Page with 3-Column Square Grid */
-            <section className="ig-profile glass-card">
-              <div className="ig-profile-top">
-                <div className="ig-profile-ring" aria-hidden="true">
-                  <div className="ig-profile-avatar">TT</div>
+          )}
+
+          {activeTab === "explore" && (
+            <ExploreView
+              key={exploreTag}
+              posts={nonArchivedPosts}
+              initialTag={exploreTag}
+              onClearInitialTag={() => setExploreTag("")}
+              onOpenDetail={setDetailPostId}
+              onOpenAuthorProfile={handleOpenUserProfile}
+            />
+          )}
+
+          {activeTab === "reels" && (
+            <ReelsView
+              reels={initialReels}
+              followedAuthors={followedAuthors}
+              onToggleFollow={handleToggleFollow}
+              onOpenAuthorProfile={handleOpenUserProfile}
+              onNotify={setStatusMessage}
+            />
+          )}
+
+          {activeTab === "members" && (
+            <MembersView
+              users={initialUsers}
+              posts={nonArchivedPosts}
+              followedAuthors={followedAuthors}
+              onToggleFollow={handleToggleFollow}
+              onSelectAuthor={handleSelectAuthorFromAnywhere}
+              onOpenUserProfile={handleOpenUserProfile}
+            />
+          )}
+
+          {activeTab === "messages" && (
+            <MessagesView
+              userProfile={userProfile}
+              users={initialUsers}
+              dmNotes={initialDmNotes}
+              myDmNote={myDmNote}
+              onSaveMyDmNote={val => {
+                setMyDmNote(val);
+                setStatusMessage(
+                  val ? "💭 Đã cập nhật ghi chú Instagram Notes!" : "🗑️ Đã xóa ghi chú."
+                );
+              }}
+              messagesByHandle={messagesByHandle}
+              typingHandle={typingHandle}
+              activeHandle={activeDmHandle}
+              onSelectHandle={setActiveDmHandle}
+              onSendMessage={handleSendMessage}
+              onReactMessage={handleReactMessage}
+              onOpenSharedPost={setDetailPostId}
+              onOpenUserProfile={handleOpenUserProfile}
+            />
+          )}
+
+          {activeTab === "notifications" && (
+            <section className="ig-notifications glass-card" aria-label="Thông báo hoạt động">
+              <div className="ig-notif-header">
+                <div>
+                  <h1>🔔 Thông báo hoạt động</h1>
+                  <p>Theo dõi lượt thích, bình luận, theo dõi và bài viết mới</p>
                 </div>
-
-                <div className="ig-profile-details">
-                  <div className="ig-profile-handle-row">
-                    <h1>{studentInfo.handle}</h1>
-                    <span className="spring-pill">✦ {studentInfo.greeting}</span>
-                    <button
-                      type="button"
-                      className="btn-tet btn-tet-sm"
-                      onClick={() => handleSelectTab("feed")}
-                    >
-                      Quay lại bảng tin
-                    </button>
-                  </div>
-
-                  <div className="ig-profile-counts">
-                    <span><strong>{posts.length}</strong> bài viết</span>
-                    <span><strong>{totalLikes}</strong> lượt thích</span>
-                    <span>MSSV <strong>{studentInfo.studentId}</strong></span>
-                  </div>
-
-                  <div className="ig-profile-bio">
-                    <strong>{studentInfo.fullName}</strong>
-                    <p>
-                      Môn {studentInfo.course} — Letters Social Mini 1.0 (React + Vite • Chủ đề Tết Việt).
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="ig-profile-tabbar">
-                <span className="ig-grid-tab active">⊞ BÀI VIẾT</span>
-              </div>
-
-              <div className="ig-profile-grid">
-                {posts.map(post => (
+                {notifications.length > 0 && (
                   <button
-                    key={post.id}
                     type="button"
-                    className="ig-grid-tile"
-                    onClick={() => handleLike(post.id)}
-                    title="Nhấn để Thích bài viết"
+                    className="composer-secondary-btn"
+                    onClick={() => setNotifications([])}
                   >
-                    {post.image ? (
-                      <img src={post.image} alt={post.imageAlt || post.content} />
-                    ) : (
-                      <div className={`ig-grid-quote theme-${post.cardTheme || "crimson"}`}>
-                        <p>{post.content}</p>
-                      </div>
-                    )}
-                    <div className="ig-grid-overlay">
-                      <span>♥ {post.likes}</span>
-                      <span>💬 {post.comments ?? 0}</span>
-                    </div>
+                    Xóa tất cả
                   </button>
-                ))}
+                )}
               </div>
+
+              {notifications.length === 0 ? (
+                <div className="ig-notif-empty">
+                  <span className="empty-icon" aria-hidden="true">🔕</span>
+                  <p>Chưa có thông báo mới. Hãy tương tác trên bảng tin nhé!</p>
+                </div>
+              ) : (
+                <ul className="ig-notif-list">
+                  {notifications.map(item => (
+                    <li key={item.id} className="ig-notif-item">
+                      <UserAvatar
+                        src={item.avatarImage}
+                        name={item.actor}
+                        color={item.avatarColor || "#b91c1c"}
+                        className="ig-notif-avatar"
+                      />
+                      <div className="ig-notif-content">
+                        <p>
+                          <strong>{item.actor}</strong> {item.message}
+                        </p>
+                        <span>{item.time}</span>
+                      </div>
+                      <span className="ig-notif-kind" aria-hidden="true">
+                        {item.type === "like"
+                          ? "❤️"
+                          : item.type === "comment"
+                          ? "💬"
+                          : item.type === "follow"
+                          ? "👤"
+                          : "📝"}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </section>
+          )}
+
+          {activeTab === "profile" && (
+            <ProfileView
+              isOwnProfile={isViewingOwnProfile}
+              isPrivateAccount={isPrivateAccount}
+              profile={activeProfileData}
+              allUsers={initialUsers}
+              posts={posts}
+              savedPostIds={savedPostIds}
+              collections={collections}
+              followedAuthors={followedAuthors}
+              highlights={highlights}
+              onAddHighlight={handleAddHighlight}
+              onDeleteHighlight={handleDeleteHighlight}
+              onAddCollection={handleAddCollection}
+              onTogglePostCollection={handleTogglePostCollection}
+              onEditProfile={() => setShowEditProfile(true)}
+              onOpenSettings={() => handleSelectTab("settings")}
+              onOpenAccountSwitcher={() => setShowAccountSwitcher(true)}
+              onShareProfile={handleShareProfile}
+              onOpenCreate={handleOpenCreate}
+              onToggleFollow={handleToggleFollow}
+              onOpenMessage={handleOpenDirectMessage}
+              onBackToOwnProfile={() => setViewingProfileAuthor(null)}
+              onOpenFollowList={setFollowListMode}
+              onOpenDetail={setDetailPostId}
+              onTogglePin={handleTogglePin}
+            />
+          )}
+
+          {activeTab === "settings" && (
+            <SettingsView
+              userProfile={userProfile}
+              users={initialUsers}
+              posts={posts}
+              hiddenPostIds={hiddenPostIds}
+              closeFriendAuthors={closeFriendAuthors}
+              isPrivateAccount={isPrivateAccount}
+              darkMode={darkMode}
+              autoReplyDm={autoReplyDm}
+              onTogglePrivate={() => setIsPrivateAccount(prev => !prev)}
+              onToggleDarkMode={() => setDarkMode(prev => !prev)}
+              onToggleAutoReply={() => setAutoReplyDm(prev => !prev)}
+              onToggleCloseFriend={handleToggleCloseFriend}
+              onRestoreArchivedPost={handleRestoreArchivedPost}
+              onUnhidePost={handleUnhidePost}
+              onOpenAccountSwitcher={() => setShowAccountSwitcher(true)}
+              onOpenEditProfile={() => setShowEditProfile(true)}
+              onResetDemo={handleResetDemo}
+            />
           )}
         </main>
 
         <SidebarRight
-          posts={posts}
-          onOpenProfile={() => setActiveTab("profile")}
+          userProfile={userProfile}
+          posts={nonArchivedPosts}
+          users={initialUsers}
+          followedAuthors={followedAuthors}
+          onToggleFollow={handleToggleFollow}
+          onOpenUserProfile={handleOpenUserProfile}
+          onOpenMembers={() => handleSelectTab("members")}
+          onOpenProfile={() => handleSelectTab("profile")}
+          onOpenAccountSwitcher={() => setShowAccountSwitcher(true)}
           notes={notes}
           onAddNote={handleAddNote}
           onToggleNote={handleToggleNote}
         />
       </div>
+
+      {/* Instagram Story Viewer Modal */}
+      {activeStoryIndex !== null && (
+        <StoryModal
+          stories={stories}
+          activeIndex={activeStoryIndex}
+          onChangeIndex={handleChangeStoryIndex}
+          onClose={() => setActiveStoryIndex(null)}
+          onReact={handleStoryReact}
+          onReply={handleStoryReply}
+          onFilterByAuthor={handleSelectAuthorFromAnywhere}
+        />
+      )}
+
+      {/* Instagram Create 24h Story Modal */}
+      {showCreateStory && (
+        <CreateStoryModal
+          userProfile={userProfile}
+          closeFriendCount={closeFriendAuthors.length}
+          onCreateStory={handleCreateStory}
+          onStartOwnLive={() => setLiveModalState({ isOwnLive: true })}
+          onClose={() => setShowCreateStory(false)}
+        />
+      )}
+
+      {/* Instagram LIVE Broadcast Modal */}
+      {liveModalState && (
+        <LiveModal
+          hostProfile={liveHostProfile}
+          viewerProfile={userProfile}
+          isOwnLive={liveModalState.isOwnLive}
+          onClose={() => setLiveModalState(null)}
+        />
+      )}
+
+      {/* Instagram Direct Share Post Modal */}
+      {shareModalPost && (
+        <SharePostModal
+          post={shareModalPost}
+          users={initialUsers}
+          onSendPostToUser={handleSendPostToUser}
+          onCopyLink={handleCopyPostLink}
+          onClose={() => setShareModalPost(null)}
+        />
+      )}
+
+      {/* Instagram Account Switcher Modal */}
+      {showAccountSwitcher && (
+        <AccountSwitcherModal
+          accounts={allSwitchableAccounts}
+          activeHandle={userProfile.handle}
+          onSelectAccount={handleSelectAccount}
+          onClose={() => setShowAccountSwitcher(false)}
+        />
+      )}
+
+      {/* Instagram Post Detail Lightbox Modal */}
+      {detailPost && (
+        <PostDetailModal
+          post={detailPost}
+          isSaved={savedPostIds.includes(detailPost.id)}
+          isOwnPost={
+            Boolean(detailPost.isUserCreated) ||
+            detailPost.author === userProfile.fullName
+          }
+          onClose={() => setDetailPostId(null)}
+          onToggleLike={handleToggleLike}
+          onDoubleTapLike={handleDoubleTapLike}
+          onToggleSave={handleToggleSave}
+          onTogglePin={handleTogglePin}
+          onEditPost={handleEditPost}
+          onShare={post => {
+            setDetailPostId(null);
+            setShareModalPost(post);
+          }}
+          onAddComment={handleAddComment}
+          onToggleCommentLike={handleToggleCommentLike}
+          onDeleteComment={handleDeleteComment}
+          onDeletePost={handleDeletePost}
+          onOpenAuthorProfile={handleOpenUserProfile}
+        />
+      )}
+
+      {/* Instagram Edit Profile Modal */}
+      {showEditProfile && (
+        <EditProfileModal
+          profile={userProfile}
+          onSave={handleSaveProfile}
+          onClose={() => setShowEditProfile(false)}
+        />
+      )}
+
+      {/* Instagram Followers / Following Modal */}
+      {followListMode && (
+        <FollowListModal
+          title={
+            followListMode === "following" ? "Đang theo dõi" : "Người theo dõi"
+          }
+          users={followModalUsers}
+          followedAuthors={followedAuthors}
+          onToggleFollow={handleToggleFollow}
+          onSelectProfile={handleOpenUserProfile}
+          onClose={() => setFollowListMode(null)}
+        />
+      )}
     </div>
   );
 }

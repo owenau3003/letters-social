@@ -1,31 +1,35 @@
 import { useState } from "react";
-import { studentInfo } from "../data/posts";
-import Footer from "./Footer";
+import Footer from "./ChanTrang";
+import UserAvatar from "./AnhDaiDien";
 
 function getInitials(name) {
-  const parts = name.trim().split(/\s+/);
+  const parts = (name || "").trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "TT";
   if (parts.length === 1) return parts[0][0].toUpperCase();
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
 function SidebarRight({
+  userProfile,
   posts,
+  users,
+  followedAuthors,
+  onToggleFollow,
+  onOpenUserProfile,
+  onOpenMembers,
   onOpenProfile,
+  onOpenAccountSwitcher,
   notes,
   onAddNote,
   onToggleNote
 }) {
-  const [followedIds, setFollowedIds] = useState([1, 4]);
   const [noteInput, setNoteInput] = useState("");
 
   const totalLikes = posts.reduce((sum, p) => sum + p.likes, 0);
-  const totalComments = posts.reduce((sum, p) => sum + (p.comments ?? 0), 0);
-
-  function toggleFollow(id) {
-    setFollowedIds(prev =>
-      prev.includes(id) ? prev.filter(item => item !== id) : [...prev, id]
-    );
-  }
+  const totalComments = posts.reduce(
+    (sum, p) => sum + (p.commentList ? p.commentList.length : p.comments ?? 0),
+    0
+  );
 
   function handleNoteSubmit(e) {
     e.preventDefault();
@@ -40,22 +44,44 @@ function SidebarRight({
       {/* Classic Instagram Top-Right Account Row */}
       <div className="ig-account-card glass-card">
         <div className="ig-account-row">
-          <div className="ig-account-left">
+          <button
+            type="button"
+            className="ig-account-left ig-suggest-user-btn"
+            onClick={onOpenProfile}
+          >
             <span className="ig-account-ring" aria-hidden="true">
-              <span className="ig-account-avatar">TT</span>
+              {userProfile.avatarImage ? (
+                <img
+                  src={userProfile.avatarImage}
+                  alt={userProfile.fullName}
+                  className="ig-account-avatar ig-avatar-cover"
+                />
+              ) : (
+                <span
+                  className="ig-account-avatar"
+                  style={{ background: userProfile.avatarColor || "#b91c1c" }}
+                >
+                  {getInitials(userProfile.fullName)}
+                </span>
+              )}
             </span>
             <div className="ig-account-info">
-              <strong>{studentInfo.handle}</strong>
-              <span>{studentInfo.fullName}</span>
-              <span className="ig-account-mssv">MSSV: {studentInfo.studentId}</span>
+              <strong>{userProfile.handle}</strong>
+              <span>{userProfile.fullName}</span>
+              <span className="ig-account-mssv">
+                {userProfile.studentId
+                  ? `MSSV: ${userProfile.studentId}`
+                  : userProfile.role || "Thành viên K25"}
+              </span>
             </div>
-          </div>
+          </button>
           <button
             type="button"
             className="ig-text-link"
-            onClick={onOpenProfile}
+            onClick={onOpenAccountSwitcher}
+            title="Chuyển đổi tài khoản"
           >
-            Hồ sơ
+            Chuyển
           </button>
         </div>
 
@@ -75,35 +101,50 @@ function SidebarRight({
         </div>
       </div>
 
-      {/* Classic Instagram "Gợi ý cho bạn" Suggestions */}
+      {/* Classic Instagram "Gợi ý cho bạn" Suggestions (10 members) */}
       <section className="ig-suggest-card glass-card">
         <div className="ig-suggest-head">
-          <h3>Gợi ý lớp Ứng dụng Web</h3>
-          <span>{posts.length} thành viên</span>
+          <h3>Thành viên lớp ({users.length})</h3>
+          <button
+            type="button"
+            className="ig-text-link"
+            onClick={onOpenMembers}
+          >
+            Xem tất cả
+          </button>
         </div>
 
-        <ul className="ig-suggest-list">
-          {posts.map(member => {
-            const isFollowing = followedIds.includes(member.id);
+        <ul className="ig-suggest-list ig-suggest-scroll">
+          {users.map(member => {
+            const isFollowing = followedAuthors.includes(member.name);
             return (
               <li key={member.id} className="ig-suggest-item">
-                <div className="ig-suggest-user">
-                  <span
+                <button
+                  type="button"
+                  className="ig-suggest-user ig-suggest-user-btn"
+                  onClick={() => onOpenUserProfile(member.name)}
+                  title={`Xem trang cá nhân ${member.name}`}
+                >
+                  <UserAvatar
+                    src={member.avatarImage}
+                    name={member.name}
+                    color={member.avatarColor || "#b91c1c"}
                     className="ig-suggest-avatar"
-                    style={{ background: member.avatarColor || "#b91c1c" }}
-                    aria-hidden="true"
-                  >
-                    {getInitials(member.author)}
-                  </span>
+                  />
                   <div className="ig-suggest-meta">
-                    <strong>{member.author}</strong>
+                    <strong>{member.name}</strong>
                     <span>{member.status}</span>
                   </div>
-                </div>
+                </button>
                 <button
                   type="button"
                   className={`ig-follow-btn ${isFollowing ? "following" : ""}`}
-                  onClick={() => toggleFollow(member.id)}
+                  onClick={() =>
+                    onToggleFollow({
+                      author: member.name,
+                      avatarColor: member.avatarColor
+                    })
+                  }
                 >
                   {isFollowing ? "Đang theo dõi" : "Theo dõi"}
                 </button>
