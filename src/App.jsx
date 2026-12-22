@@ -33,6 +33,16 @@ import {
   xoaPhienDangNhap
 } from "./utils/quanLyTaiKhoanJson";
 import {
+  datLaiTuongTacJson,
+  docTuongTacCucBo,
+  dongBoDocTuongTacTuFileDuAn,
+  ghepDanhSachBaiViet,
+  ghepDanhSachThongBao,
+  luuTuongTacJson,
+  STORAGE_INTERACTIONS_KEY,
+  taoGoiTuongTacDeLuu
+} from "./utils/quanLyTuongTacJson";
+import {
   dmAutoReplies,
   initialCollections,
   initialDmNotes,
@@ -74,25 +84,6 @@ function loadJson(key, fallback) {
   }
 }
 
-function loadInitialPosts() {
-  const saved = loadJson(STORAGE_KEYS.userPosts, []);
-  if (!Array.isArray(saved)) return initialPosts;
-  const initialIds = new Set(initialPosts.map(p => p.id));
-  const validSaved = saved
-    .filter(
-      item =>
-        item &&
-        typeof item.id === "number" &&
-        typeof item.content === "string" &&
-        !initialIds.has(item.id)
-    )
-    .map(item => ({
-      ...item,
-      commentList: Array.isArray(item.commentList) ? item.commentList : []
-    }));
-  return [...validSaved, ...initialPosts];
-}
-
 function formatNowTime() {
   return new Date().toLocaleTimeString("vi-VN", {
     hour: "2-digit",
@@ -118,7 +109,10 @@ function App() {
     Boolean(loadJson(STORAGE_KEYS.privateAccount, false))
   );
   const [autoReplyDm, setAutoReplyDm] = useState(true);
-  const [posts, setPosts] = useState(loadInitialPosts);
+  const [initialInteractions] = useState(docTuongTacCucBo);
+  const [posts, setPosts] = useState(() =>
+    ghepDanhSachBaiViet(initialInteractions)
+  );
   const [hiddenPostIds, setHiddenPostIds] = useState([]);
   const [userStories, setUserStories] = useState(() =>
     loadJson(STORAGE_KEYS.userStories, [])
@@ -156,11 +150,13 @@ function App() {
   );
   const [activeDmHandle, setActiveDmHandle] = useState("minhanh.dev");
   const [notifications, setNotifications] = useState(() =>
-    loadJson(STORAGE_KEYS.notifications, initialNotifications)
+    ghepDanhSachThongBao(initialInteractions)
   );
-  const [seenPostIdsByHandle, setSeenPostIdsByHandle] = useState(() =>
-    loadJson(STORAGE_KEYS.seenPosts, {})
+  const [seenPostIdsByHandle, setSeenPostIdsByHandle] = useState(
+    () => initialInteractions.seenPostIdsByHandle || {}
   );
+  const canPersistInteractionsRef = useRef(false);
+  const skipNextInteractionSaveRef = useRef(false);
   const [showFeed, setShowFeed] = useState(true);
   const [activeTab, setActiveTab] = useState("feed"); // "feed" | "explore" | "reels" | "members" | "messages" | "notifications" | "profile" | "settings"
   const [exploreTag, setExploreTag] = useState("");
@@ -266,6 +262,7 @@ function App() {
   function markAllPostsSeenFor(handle, extraIds = []) {
     const clean = (handle || "").trim().toLowerCase();
     if (!clean) return;
+    canPersistInteractionsRef.current = true;
     setSeenPostIdsByHandle(prev => {
       const existing = Array.isArray(prev[clean])
         ? prev[clean]
@@ -280,6 +277,7 @@ function App() {
   function markPostSeen(postId) {
     const clean = (userProfile.handle || "").trim().toLowerCase();
     if (!clean || postId == null) return;
+    canPersistInteractionsRef.current = true;
     setSeenPostIdsByHandle(prev => {
       const existing = Array.isArray(prev[clean])
         ? prev[clean]
@@ -299,6 +297,7 @@ function App() {
     const cleanActor = (userProfile.handle || "").trim().toLowerCase();
     // Chuẩn Facebook / Instagram: tự tương tác bài của mình thì không tạo thông báo
     if (!cleanRecipient || cleanRecipient === cleanActor) return;
+    canPersistInteractionsRef.current = true;
 
     setNotifications(prev => [
       {
@@ -494,6 +493,7 @@ function App() {
   }
 
   function handleTogglePin(postId) {
+    canPersistInteractionsRef.current = true;
     let nextPinned = false;
     setPosts(prev =>
       prev.map(post => {
@@ -510,6 +510,7 @@ function App() {
   }
 
   function handleToggleHideLikes(postId) {
+    canPersistInteractionsRef.current = true;
     let nextHidden = false;
     setPosts(prev =>
       prev.map(post => {
@@ -526,6 +527,7 @@ function App() {
   }
 
   function handleToggleDisableComments(postId) {
+    canPersistInteractionsRef.current = true;
     let nextDisabled = false;
     setPosts(prev =>
       prev.map(post => {
@@ -542,6 +544,7 @@ function App() {
   }
 
   function handleArchivePost(postId) {
+    canPersistInteractionsRef.current = true;
     setPosts(prev =>
       prev.map(post => (post.id === postId ? { ...post, archived: true } : post))
     );
@@ -549,6 +552,7 @@ function App() {
   }
 
   function handleRestoreArchivedPost(postId) {
+    canPersistInteractionsRef.current = true;
     setPosts(prev =>
       prev.map(post => (post.id === postId ? { ...post, archived: false } : post))
     );
@@ -556,6 +560,7 @@ function App() {
   }
 
   function handleVotePoll(postId, optionId) {
+    canPersistInteractionsRef.current = true;
     setPosts(prev =>
       prev.map(post => {
         if (post.id !== postId || !post.poll) return post;
@@ -579,6 +584,7 @@ function App() {
   }
 
   function handleEditPost(postId, newContent, newHashtag) {
+    canPersistInteractionsRef.current = true;
     setPosts(prev =>
       prev.map(post =>
         post.id === postId
@@ -713,21 +719,31 @@ function App() {
   }
 
   function handleToggleLike(id) {
+    canPersistInteractionsRef.current = true;
     markPostSeen(id);
     const target = posts.find(p => p.id === id);
     if (!target) return;
-    const willLike = !target.liked;
+    const actorLower = (userProfile.handle || "").trim().toLowerCase();
+    const prevLikedBy = Array.isArray(target.likedByHandles)
+      ? target.likedByHandles
+      : [];
+    const alreadyLiked = prevLikedBy.includes(actorLower);
+    const willLike = !alreadyLiked;
 
     setPosts(prev =>
-      prev.map(post =>
-        post.id === id
-          ? {
-              ...post,
-              liked: willLike,
-              likes: Math.max(0, post.likes + (willLike ? 1 : -1))
-            }
-          : post
-      )
+      prev.map(post => {
+        if (post.id !== id) return post;
+        const list = Array.isArray(post.likedByHandles) ? post.likedByHandles : [];
+        const nextLikedBy = willLike
+          ? [...new Set([...list, actorLower])]
+          : list.filter(h => h !== actorLower);
+        return {
+          ...post,
+          likedByHandles: nextLikedBy,
+          liked: willLike,
+          likes: Math.max(0, post.likes + (willLike ? 1 : -1))
+        };
+      })
     );
 
     if (willLike) {
@@ -740,14 +756,26 @@ function App() {
   }
 
   function handleDoubleTapLike(id) {
+    canPersistInteractionsRef.current = true;
     markPostSeen(id);
     const target = posts.find(p => p.id === id);
-    if (!target || target.liked) return;
+    const actorLower = (userProfile.handle || "").trim().toLowerCase();
+    const prevLikedBy = Array.isArray(target?.likedByHandles)
+      ? target.likedByHandles
+      : [];
+    if (!target || prevLikedBy.includes(actorLower)) return;
 
     setPosts(prev =>
-      prev.map(post =>
-        post.id === id ? { ...post, liked: true, likes: post.likes + 1 } : post
-      )
+      prev.map(post => {
+        if (post.id !== id) return post;
+        const list = Array.isArray(post.likedByHandles) ? post.likedByHandles : [];
+        return {
+          ...post,
+          likedByHandles: [...new Set([...list, actorLower])],
+          liked: true,
+          likes: post.likes + 1
+        };
+      })
     );
     pushNotification({
       type: "like",
@@ -770,6 +798,7 @@ function App() {
   }
 
   function handleAddComment(postId, text) {
+    canPersistInteractionsRef.current = true;
     markPostSeen(postId);
     const target = posts.find(p => p.id === postId);
     const newComment = {
@@ -779,6 +808,7 @@ function App() {
       text,
       time: formatNowTime(),
       likes: 0,
+      likedByHandles: [],
       liked: false,
       isOwn: true
     };
@@ -805,9 +835,14 @@ function App() {
   }
 
   function handleToggleCommentLike(postId, commentId) {
+    canPersistInteractionsRef.current = true;
     const targetPost = posts.find(p => p.id === postId);
     const targetComment = targetPost?.commentList?.find(c => c.id === commentId);
-    const willLike = targetComment ? !targetComment.liked : false;
+    const actorLower = (userProfile.handle || "").trim().toLowerCase();
+    const prevLikedBy = Array.isArray(targetComment?.likedByHandles)
+      ? targetComment.likedByHandles
+      : [];
+    const willLike = targetComment ? !prevLikedBy.includes(actorLower) : false;
 
     setPosts(prev =>
       prev.map(post => {
@@ -816,9 +851,16 @@ function App() {
           ...post,
           commentList: (post.commentList || []).map(comment => {
             if (comment.id !== commentId) return comment;
-            const nextLiked = !comment.liked;
+            const list = Array.isArray(comment.likedByHandles)
+              ? comment.likedByHandles
+              : [];
+            const nextLiked = !list.includes(actorLower);
+            const nextLikedBy = nextLiked
+              ? [...new Set([...list, actorLower])]
+              : list.filter(h => h !== actorLower);
             return {
               ...comment,
+              likedByHandles: nextLikedBy,
               liked: nextLiked,
               likes: Math.max(0, (comment.likes || 0) + (nextLiked ? 1 : -1))
             };
@@ -837,6 +879,7 @@ function App() {
   }
 
   function handleDeleteComment(postId, commentId) {
+    canPersistInteractionsRef.current = true;
     setPosts(prev =>
       prev.map(post => {
         if (post.id !== postId) return post;
@@ -851,11 +894,13 @@ function App() {
   }
 
   function handleCreatePost(newPostData) {
+    canPersistInteractionsRef.current = true;
     const nextId = posts.reduce((max, item) => Math.max(max, item.id), 0) + 1;
     const newPost = {
       ...newPostData,
       id: nextId,
       likes: 0,
+      likedByHandles: [],
       liked: false,
       comments: 0,
       commentList: [],
@@ -877,6 +922,7 @@ function App() {
   }
 
   function handleDeletePost(id) {
+    canPersistInteractionsRef.current = true;
     setPosts(prev => prev.filter(post => post.id !== id));
     setSavedPostIds(prev => prev.filter(savedId => savedId !== id));
     setStatusMessage("🗑️ Đã xóa bài viết khỏi bảng tin.");
@@ -960,7 +1006,9 @@ function App() {
     setAccounts(resetAccounts);
     setSessionHandle("aulethanhtai");
     luuPhienDangNhap("aulethanhtai");
-    setPosts(initialPosts);
+    skipNextInteractionSaveRef.current = true;
+    datLaiTuongTacJson();
+    setPosts(ghepDanhSachBaiViet(null));
     setHiddenPostIds([]);
     setUserStories([]);
     setSavedPostIds([1, 10]);
@@ -996,6 +1044,7 @@ function App() {
     } else if (tab === "profile") {
       setViewingProfileAuthor(null);
     } else if (tab === "notifications") {
+      canPersistInteractionsRef.current = true;
       const myHandle = (userProfile.handle || "").toLowerCase();
       setNotifications(prev =>
         prev.map(item =>
@@ -1052,13 +1101,60 @@ function App() {
 
   useEffect(() => {
     let active = true;
-    dongBoDocTuFileDuAn().then(fileAccounts => {
-      if (active && Array.isArray(fileAccounts) && fileAccounts.length > 0) {
-        setAccounts(fileAccounts);
+
+    function apDungTuongTacDongBo(bundle) {
+      if (!active || !bundle) return;
+      const hasFileContent =
+        (bundle.userCreatedPosts && bundle.userCreatedPosts.length > 0) ||
+        (bundle.postUpdatesById &&
+          Object.keys(bundle.postUpdatesById).length > 0) ||
+        (bundle.deletedPostIds && bundle.deletedPostIds.length > 0) ||
+        Array.isArray(bundle.notifications) ||
+        (bundle.seenPostIdsByHandle &&
+          Object.keys(bundle.seenPostIdsByHandle).length > 0);
+      if (!hasFileContent) return;
+
+      skipNextInteractionSaveRef.current = true;
+      setPosts(ghepDanhSachBaiViet(bundle));
+      setNotifications(ghepDanhSachThongBao(bundle));
+      setSeenPostIdsByHandle(bundle.seenPostIdsByHandle || {});
+    }
+
+    function dongBoTatCa() {
+      dongBoDocTuFileDuAn().then(fileAccounts => {
+        if (active && Array.isArray(fileAccounts) && fileAccounts.length > 0) {
+          setAccounts(fileAccounts);
+        }
+      });
+      dongBoDocTuongTacTuFileDuAn().then(bundle => {
+        if (!active) return;
+        apDungTuongTacDongBo(bundle);
+        canPersistInteractionsRef.current = true;
+      });
+    }
+
+    dongBoTatCa();
+
+    function onWindowFocus() {
+      dongBoTatCa();
+    }
+
+    function onStorage(e) {
+      if (e.key === STORAGE_INTERACTIONS_KEY && e.newValue) {
+        try {
+          apDungTuongTacDongBo(JSON.parse(e.newValue));
+        } catch {
+          // Ignore parse errors
+        }
       }
-    });
+    }
+
+    window.addEventListener("focus", onWindowFocus);
+    window.addEventListener("storage", onStorage);
     return () => {
       active = false;
+      window.removeEventListener("focus", onWindowFocus);
+      window.removeEventListener("storage", onStorage);
     };
   }, []);
 
@@ -1072,13 +1168,18 @@ function App() {
   }, [darkMode]);
 
   useEffect(() => {
-    try {
-      const userPosts = posts.filter(post => post.isUserCreated);
-      window.localStorage.setItem(STORAGE_KEYS.userPosts, JSON.stringify(userPosts));
-    } catch {
-      // Ignore storage errors
+    if (skipNextInteractionSaveRef.current) {
+      skipNextInteractionSaveRef.current = false;
+      return;
     }
-  }, [posts]);
+    if (!canPersistInteractionsRef.current) return;
+    const bundle = taoGoiTuongTacDeLuu({
+      posts,
+      notifications,
+      seenPostIdsByHandle
+    });
+    luuTuongTacJson(bundle);
+  }, [posts, notifications, seenPostIdsByHandle]);
 
   useEffect(() => {
     try {
@@ -1091,11 +1192,6 @@ function App() {
       window.localStorage.setItem(STORAGE_KEYS.userStories, JSON.stringify(userStories));
       window.localStorage.setItem(STORAGE_KEYS.dmNote, JSON.stringify(myDmNote));
       window.localStorage.setItem(STORAGE_KEYS.privateAccount, JSON.stringify(isPrivateAccount));
-      window.localStorage.setItem(STORAGE_KEYS.notifications, JSON.stringify(notifications));
-      window.localStorage.setItem(
-        STORAGE_KEYS.seenPosts,
-        JSON.stringify(seenPostIdsByHandle)
-      );
     } catch {
       // Ignore storage errors
     }
@@ -1108,9 +1204,7 @@ function App() {
     messagesByHandle,
     userStories,
     myDmNote,
-    isPrivateAccount,
-    notifications,
-    seenPostIdsByHandle
+    isPrivateAccount
   ]);
 
   useEffect(() => {
@@ -1119,8 +1213,41 @@ function App() {
     return () => window.clearTimeout(timer);
   }, [statusMessage]);
 
+  const myHandleLower = (userProfile.handle || "").toLowerCase();
+
+  const postsWithUserState = useMemo(() => {
+    return posts.map(post => {
+      const likedByHandles = Array.isArray(post.likedByHandles)
+        ? post.likedByHandles
+        : [];
+      const liked = Boolean(myHandleLower && likedByHandles.includes(myHandleLower));
+      const commentList = (post.commentList || []).map(comment => {
+        const cLikedBy = Array.isArray(comment.likedByHandles)
+          ? comment.likedByHandles
+          : [];
+        const cIsOwn =
+          (Boolean(comment.handle) &&
+            comment.handle.toLowerCase() === myHandleLower) ||
+          comment.author === userProfile.fullName;
+        return {
+          ...comment,
+          likedByHandles: cLikedBy,
+          liked: Boolean(myHandleLower && cLikedBy.includes(myHandleLower)),
+          isOwn: cIsOwn
+        };
+      });
+      return {
+        ...post,
+        likedByHandles,
+        liked,
+        commentList,
+        comments: commentList.length
+      };
+    });
+  }, [posts, myHandleLower, userProfile.fullName]);
+
   const query = searchQuery.trim().toLowerCase();
-  const nonArchivedPosts = posts.filter(post => !post.archived);
+  const nonArchivedPosts = postsWithUserState.filter(post => !post.archived);
   const filteredPosts = nonArchivedPosts.filter(post => {
     if (hiddenPostIds.includes(post.id)) return false;
     if (selectedTopic !== "Tất cả" && post.topic !== selectedTopic) return false;
@@ -1154,7 +1281,6 @@ function App() {
       ? [...filteredPosts].sort((a, b) => b.likes - a.likes)
       : filteredPosts;
 
-  const myHandleLower = (userProfile.handle || "").toLowerCase();
   const mySeenPostIdSet = useMemo(() => {
     const savedList = seenPostIdsByHandle[myHandleLower];
     if (Array.isArray(savedList)) return new Set(savedList);
@@ -1179,7 +1305,9 @@ function App() {
   );
   const unreadNotifications = myNotifications.filter(n => n.unread).length;
   const detailPost =
-    detailPostId !== null ? posts.find(p => p.id === detailPostId) || null : null;
+    detailPostId !== null
+      ? postsWithUserState.find(p => p.id === detailPostId) || null
+      : null;
 
   const viewedMember = viewingProfileAuthor
     ? allAccountsAsMembers.find(
@@ -1520,15 +1648,16 @@ function App() {
                   <button
                     type="button"
                     className="composer-secondary-btn"
-                    onClick={() =>
+                    onClick={() => {
+                      canPersistInteractionsRef.current = true;
                       setNotifications(prev =>
                         prev.filter(
                           item =>
                             (item.recipientHandle || "aulethanhtai").toLowerCase() !==
                             myHandleLower
                         )
-                      )
-                    }
+                      );
+                    }}
                   >
                     Xóa tất cả
                   </button>
@@ -1580,7 +1709,7 @@ function App() {
               isPrivateAccount={isPrivateAccount}
               profile={activeProfileData}
               allUsers={allMembers}
-              posts={posts}
+              posts={postsWithUserState}
               savedPostIds={savedPostIds}
               collections={collections}
               followedAuthors={followedAuthors}
@@ -1610,7 +1739,7 @@ function App() {
               userProfile={userProfile}
               accounts={accounts}
               users={allMembers}
-              posts={posts}
+              posts={postsWithUserState}
               hiddenPostIds={hiddenPostIds}
               closeFriendAuthors={closeFriendAuthors}
               isPrivateAccount={isPrivateAccount}
