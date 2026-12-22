@@ -32,6 +32,20 @@ import avatarNgocTram from "../assets/avatars/avatar-ngoctram.jpg";
 import avatarDucAnh from "../assets/avatars/avatar-ducanh.jpg";
 import avatarThaoVy from "../assets/avatars/avatar-thaovy.jpg";
 
+export const avatarByHandle = {
+  aulethanhtai: avatarTai,
+  "minhanh.dev": avatarMinhAnh,
+  "quocbao.k25": avatarQuocBao,
+  "hoainam.web": avatarHoaiNam,
+  "thuha.ui": avatarThuHa,
+  "giahuy.codes": avatarGiaHuy,
+  "khanhlinh.design": avatarKhanhLinh,
+  "minhtuan.js": avatarMinhTuan,
+  "ngoctram.k25": avatarNgocTram,
+  "ducanh.vite": avatarDucAnh,
+  "thaovy.creative": avatarThaoVy
+};
+
 export const studentInfo = {
   fullName: "Âu Lê Thành Tài",
   shortName: "Tài",

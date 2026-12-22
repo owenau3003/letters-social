@@ -1,7 +1,13 @@
+import { useRef, useState } from "react";
 import UserAvatar from "./AnhDaiDien";
+import {
+  taoChuoiJsonAnToan,
+  xuatFileTaiKhoanJson
+} from "../utils/quanLyTaiKhoanJson";
 
 function SettingsView({
   userProfile,
+  accounts,
   users,
   posts,
   hiddenPostIds,
@@ -17,10 +23,27 @@ function SettingsView({
   onUnhidePost,
   onOpenAccountSwitcher,
   onOpenEditProfile,
+  onImportJsonText,
+  onLogout,
   onResetDemo
 }) {
+  const [showJsonData, setShowJsonData] = useState(false);
+  const jsonFileRef = useRef(null);
   const archivedPosts = posts.filter(p => p.archived);
   const hiddenPosts = posts.filter(p => hiddenPostIds.includes(p.id));
+
+  function handleJsonImport(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        onImportJsonText?.(reader.result);
+      }
+    };
+    reader.readAsText(file, "utf-8");
+    if (jsonFileRef.current) jsonFileRef.current.value = "";
+  }
 
   return (
     <section className="ig-settings glass-card" aria-label="Cài đặt tài khoản">
@@ -45,15 +68,27 @@ function SettingsView({
         <div className="settings-row">
           <div>
             <strong>Tài khoản đang hoạt động: @{userProfile.handle}</strong>
-            <span>{userProfile.fullName}</span>
+            <span>
+              {userProfile.fullName}
+              {userProfile.email ? ` • ${userProfile.email}` : ""}
+            </span>
           </div>
-          <button
-            type="button"
-            className="profile-secondary-btn"
-            onClick={onOpenEditProfile}
-          >
-            ✏️ Sửa hồ sơ
-          </button>
+          <div className="settings-btn-group">
+            <button
+              type="button"
+              className="profile-secondary-btn"
+              onClick={onOpenEditProfile}
+            >
+              ✏️ Sửa hồ sơ
+            </button>
+            <button
+              type="button"
+              className="composer-clear-img"
+              onClick={onLogout}
+            >
+              🚪 Đăng xuất
+            </button>
+          </div>
         </div>
 
         <label className="settings-toggle-row">
@@ -94,6 +129,49 @@ function SettingsView({
             onChange={onToggleAutoReply}
           />
         </label>
+      </div>
+
+      {/* JSON Accounts Database Manager */}
+      <div className="settings-block">
+        <div className="settings-block-head">
+          <h2>📄 Quản lý tài khoản bằng JSON ({(accounts || []).length} tài khoản)</h2>
+          <span>
+            Khi chạy <code>npm run dev</code>, tài khoản mới sẽ tự ghi thẳng vào <code>src/data/taiKhoan.json</code> (và đồng bộ <code>localStorage</code> khi chạy GitHub Pages).
+          </span>
+        </div>
+
+        <div className="settings-json-actions">
+          <button
+            type="button"
+            className="profile-secondary-btn"
+            onClick={() => setShowJsonData(prev => !prev)}
+          >
+            {showJsonData ? "🔽 Ẩn mã JSON" : "👁️ Xem dữ liệu JSON"}
+          </button>
+          <button
+            type="button"
+            className="profile-secondary-btn"
+            onClick={() => xuatFileTaiKhoanJson(accounts || [])}
+          >
+            ⬇️ Xuất file taiKhoan.json
+          </button>
+          <label className="profile-secondary-btn" style={{ cursor: "pointer" }}>
+            <input
+              ref={jsonFileRef}
+              type="file"
+              accept="application/json,.json"
+              onChange={handleJsonImport}
+              hidden
+            />
+            ⬆️ Nhập file JSON
+          </label>
+        </div>
+
+        {showJsonData && (
+          <pre className="json-code-viewer" aria-label="Dữ liệu tài khoản dạng JSON">
+            {taoChuoiJsonAnToan(accounts || [], true)}
+          </pre>
+        )}
       </div>
 
       {/* Close Friends Manager */}

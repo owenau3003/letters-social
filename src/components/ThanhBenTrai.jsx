@@ -17,7 +17,8 @@ function SidebarLeft({
   memberCount,
   unreadNotifications,
   darkMode,
-  onToggleDarkMode
+  onToggleDarkMode,
+  onLogout
 }) {
   return (
     <aside className="ig-nav-rail">
@@ -187,6 +188,17 @@ function SidebarLeft({
             <span className="ig-menu-label">
               {darkMode ? "Chế độ sáng" : "Chế độ tối"}
             </span>
+          </button>
+
+          <button
+            type="button"
+            className="ig-menu-item ig-logout-btn ig-menu-hide-mobile"
+            onClick={onLogout}
+            title="Đăng xuất khỏi tài khoản"
+            aria-label="Đăng xuất"
+          >
+            <span className="ig-menu-icon" aria-hidden="true">🚪</span>
+            <span className="ig-menu-label">Đăng xuất</span>
           </button>
 
           <div className="ig-rail-student">

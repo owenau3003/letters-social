@@ -19,7 +19,18 @@ import SidebarLeft from "./components/ThanhBenTrai";
 import SidebarRight from "./components/ThanhBenPhai";
 import StoryModal from "./components/HopThoaiXemTin";
 import SuggestedStrip from "./components/DaiGoiYThanhVien";
+import TrangDangNhapDangKy from "./components/TrangDangNhapDangKy";
 import UserAvatar from "./components/AnhDaiDien";
+import {
+  datLaiTaiKhoanJson,
+  docDanhSachTaiKhoan,
+  docPhienDangNhap,
+  dongBoDocTuFileDuAn,
+  luuDanhSachTaiKhoan,
+  luuPhienDangNhap,
+  nhapFileTaiKhoanJson,
+  xoaPhienDangNhap
+} from "./utils/quanLyTaiKhoanJson";
 import {
   dmAutoReplies,
   initialCollections,
@@ -87,20 +98,6 @@ function formatNowTime() {
   });
 }
 
-function loadInitialProfile() {
-  const saved = loadJson(STORAGE_KEYS.profile, {});
-  const customAvatar =
-    typeof saved?.avatarImage === "string" &&
-    saved.avatarImage.startsWith("data:image/")
-      ? saved.avatarImage
-      : studentInfo.avatarImage;
-  return {
-    ...studentInfo,
-    ...saved,
-    avatarImage: customAvatar
-  };
-}
-
 function App() {
   const [darkMode, setDarkMode] = useState(() => {
     try {
@@ -109,8 +106,10 @@ function App() {
       return false;
     }
   });
-  const [primaryProfile, setPrimaryProfile] = useState(loadInitialProfile);
-  const [userProfile, setUserProfile] = useState(loadInitialProfile);
+  const [accounts, setAccounts] = useState(docDanhSachTaiKhoan);
+  const [sessionHandle, setSessionHandle] = useState(
+    () => docPhienDangNhap()?.handle || null
+  );
   const [isPrivateAccount, setIsPrivateAccount] = useState(() =>
     Boolean(loadJson(STORAGE_KEYS.privateAccount, false))
   );
@@ -178,22 +177,54 @@ function App() {
 
   console.log("Render App");
 
-  const allSwitchableAccounts = useMemo(() => {
-    const classmates = initialUsers.map(u => ({
-      fullName: u.name,
-      shortName: u.shortName,
-      handle: u.handle,
-      role: u.role,
-      bio: u.bio,
-      greeting: studentInfo.greeting,
-      website: `letters-social.dev/${u.handle}`,
-      avatarColor: u.avatarColor,
-      avatarImage: u.avatarImage,
-      followersCount: u.followers,
-      isPrimary: false
-    }));
-    return [{ ...primaryProfile, isPrimary: true }, ...classmates];
-  }, [primaryProfile]);
+  const loggedInAccount = useMemo(() => {
+    if (!sessionHandle) return null;
+    return (
+      accounts.find(
+        acc => acc.handle.toLowerCase() === sessionHandle.toLowerCase()
+      ) || null
+    );
+  }, [accounts, sessionHandle]);
+
+  const userProfile = loggedInAccount || accounts[0] || studentInfo;
+
+  const allSwitchableAccounts = accounts;
+
+  const allMembers = useMemo(() => {
+    const byHandle = new Map();
+    for (const u of initialUsers) {
+      byHandle.set(u.handle.toLowerCase(), u);
+    }
+    for (const acc of accounts) {
+      const key = acc.handle.toLowerCase();
+      if (key === "aulethanhtai" && byHandle.size >= initialUsers.length) continue;
+      if (!byHandle.has(key)) {
+        byHandle.set(key, {
+          id: acc.id,
+          name: acc.fullName,
+          handle: acc.handle,
+          shortName: acc.shortName || acc.fullName,
+          role: acc.role || "Thành viên mới",
+          status: "Vừa tham gia Letters Social ✨",
+          bio: acc.bio || "Thành viên mới trên Letters Social.",
+          avatarColor: acc.avatarColor || "#b91c1c",
+          avatarImage: acc.avatarImage || "",
+          followers: acc.followersCount || 1
+        });
+      } else {
+        const existing = byHandle.get(key);
+        byHandle.set(key, {
+          ...existing,
+          name: acc.fullName,
+          role: acc.role || existing.role,
+          bio: acc.bio || existing.bio,
+          avatarColor: acc.avatarColor || existing.avatarColor,
+          avatarImage: acc.avatarImage || existing.avatarImage
+        });
+      }
+    }
+    return [...byHandle.values()];
+  }, [accounts]);
 
   const stories = useMemo(() => {
     const combined = [];
@@ -230,8 +261,52 @@ function App() {
     ]);
   }
 
+  function handleLoginSuccess(account) {
+    setSessionHandle(account.handle);
+    luuPhienDangNhap(account.handle);
+    setViewingProfileAuthor(null);
+    setActiveTab("feed");
+    setStatusMessage(`👋 Chào mừng ${account.fullName} (@${account.handle}) trở lại!`);
+  }
+
+  function handleRegisterSuccess(account, nextAccounts) {
+    setAccounts(nextAccounts);
+    setSessionHandle(account.handle);
+    luuPhienDangNhap(account.handle);
+    setViewingProfileAuthor(null);
+    setActiveTab("feed");
+    setStatusMessage(`🎉 Đăng ký thành công! Đã lưu @${account.handle} vào dữ liệu JSON.`);
+  }
+
+  function handleLogout() {
+    xoaPhienDangNhap();
+    setSessionHandle(null);
+    setViewingProfileAuthor(null);
+    setShowEditProfile(false);
+    setShowAccountSwitcher(false);
+    setShowCreateStory(false);
+    setShareModalPost(null);
+    setLiveModalState(null);
+    setDetailPostId(null);
+    setStatusMessage("");
+  }
+
+  function handleImportAccountsJson(rawText) {
+    const res = nhapFileTaiKhoanJson(rawText, accounts);
+    if (res.ok) {
+      setAccounts(res.nextAccounts);
+      setStatusMessage(
+        `📄 Đã nhập file JSON thành công (${res.addedCount} tài khoản mới, tổng ${res.nextAccounts.length}).`
+      );
+    } else {
+      setStatusMessage(`⚠️ ${res.error}`);
+    }
+    return res;
+  }
+
   function handleSelectAccount(account) {
-    setUserProfile(account);
+    setSessionHandle(account.handle);
+    luuPhienDangNhap(account.handle);
     setViewingProfileAuthor(null);
     setStatusMessage(`🔄 Đã chuyển sang tài khoản ${account.fullName} (@${account.handle})!`);
   }
@@ -268,9 +343,18 @@ function App() {
   function handleSaveProfile(updated) {
     const prevName = userProfile.fullName;
     const prevHandle = userProfile.handle;
-    setUserProfile(updated);
-    if (updated.handle === primaryProfile.handle || prevHandle === primaryProfile.handle) {
-      setPrimaryProfile(updated);
+    setAccounts(prev => {
+      const next = prev.map(acc =>
+        acc.handle.toLowerCase() === prevHandle.toLowerCase()
+          ? { ...acc, ...updated }
+          : acc
+      );
+      luuDanhSachTaiKhoan(next);
+      return next;
+    });
+    if (updated.handle !== prevHandle) {
+      setSessionHandle(updated.handle);
+      luuPhienDangNhap(updated.handle);
     }
     setPosts(prev =>
       prev.map(post =>
@@ -287,7 +371,7 @@ function App() {
           : post
       )
     );
-    setStatusMessage("✅ Đã cập nhật thông tin trang cá nhân!");
+    setStatusMessage("✅ Đã cập nhật hồ sơ và lưu vào JSON!");
   }
 
   function handleAddHighlight(hl) {
@@ -778,8 +862,10 @@ function App() {
     } catch {
       // Ignore storage errors
     }
-    setPrimaryProfile(studentInfo);
-    setUserProfile(studentInfo);
+    const resetAccounts = datLaiTaiKhoanJson();
+    setAccounts(resetAccounts);
+    setSessionHandle("aulethanhtai");
+    luuPhienDangNhap("aulethanhtai");
     setPosts(initialPosts);
     setHiddenPostIds([]);
     setUserStories([]);
@@ -848,6 +934,18 @@ function App() {
   }, []);
 
   useEffect(() => {
+    let active = true;
+    dongBoDocTuFileDuAn().then(fileAccounts => {
+      if (active && Array.isArray(fileAccounts) && fileAccounts.length > 0) {
+        setAccounts(fileAccounts);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
     document.documentElement.dataset.theme = darkMode ? "dark" : "light";
     try {
       window.localStorage.setItem(STORAGE_KEYS.theme, darkMode ? "dark" : "light");
@@ -871,7 +969,6 @@ function App() {
       window.localStorage.setItem(STORAGE_KEYS.collections, JSON.stringify(collections));
       window.localStorage.setItem(STORAGE_KEYS.followedAuthors, JSON.stringify(followedAuthors));
       window.localStorage.setItem(STORAGE_KEYS.closeFriends, JSON.stringify(closeFriendAuthors));
-      window.localStorage.setItem(STORAGE_KEYS.profile, JSON.stringify(primaryProfile));
       window.localStorage.setItem(STORAGE_KEYS.highlights, JSON.stringify(highlights));
       window.localStorage.setItem(STORAGE_KEYS.messages, JSON.stringify(messagesByHandle));
       window.localStorage.setItem(STORAGE_KEYS.userStories, JSON.stringify(userStories));
@@ -885,7 +982,6 @@ function App() {
     collections,
     followedAuthors,
     closeFriendAuthors,
-    primaryProfile,
     highlights,
     messagesByHandle,
     userStories,
@@ -928,7 +1024,7 @@ function App() {
     detailPostId !== null ? posts.find(p => p.id === detailPostId) || null : null;
 
   const viewedMember = viewingProfileAuthor
-    ? initialUsers.find(u => u.name === viewingProfileAuthor)
+    ? allMembers.find(u => u.name === viewingProfileAuthor)
     : null;
 
   const activeProfileData = viewedMember
@@ -951,8 +1047,8 @@ function App() {
 
   const followModalUsers =
     followListMode === "following"
-      ? initialUsers.filter(u => followedAuthors.includes(u.name))
-      : initialUsers;
+      ? allMembers.filter(u => followedAuthors.includes(u.name))
+      : allMembers;
 
   const liveHostProfile = liveModalState?.isOwnLive
     ? userProfile
@@ -962,6 +1058,19 @@ function App() {
         avatarColor: "#b45309",
         avatarImage: initialUsers[3]?.avatarImage
       };
+
+  if (!loggedInAccount) {
+    return (
+      <TrangDangNhapDangKy
+        accounts={accounts}
+        darkMode={darkMode}
+        onToggleDarkMode={() => setDarkMode(prev => !prev)}
+        onLoginSuccess={handleLoginSuccess}
+        onRegisterSuccess={handleRegisterSuccess}
+        onImportJsonText={handleImportAccountsJson}
+      />
+    );
+  }
 
   return (
     <div className="app-shell">
@@ -1045,10 +1154,11 @@ function App() {
           showCreateForm={showCreateForm}
           onOpenCreate={handleOpenCreate}
           postCount={nonArchivedPosts.length}
-          memberCount={initialUsers.length}
+          memberCount={allMembers.length}
           unreadNotifications={unreadNotifications}
           darkMode={darkMode}
           onToggleDarkMode={() => setDarkMode(prev => !prev)}
+          onLogout={handleLogout}
         />
 
         <main className="ig-center">
@@ -1099,7 +1209,7 @@ function App() {
               />
 
               <SuggestedStrip
-                users={initialUsers}
+                users={allMembers}
                 followedAuthors={followedAuthors}
                 onToggleFollow={handleToggleFollow}
                 onOpenUserProfile={handleOpenUserProfile}
@@ -1163,7 +1273,7 @@ function App() {
 
           {activeTab === "members" && (
             <MembersView
-              users={initialUsers}
+              users={allMembers}
               posts={nonArchivedPosts}
               followedAuthors={followedAuthors}
               onToggleFollow={handleToggleFollow}
@@ -1175,7 +1285,7 @@ function App() {
           {activeTab === "messages" && (
             <MessagesView
               userProfile={userProfile}
-              users={initialUsers}
+              users={allMembers}
               dmNotes={initialDmNotes}
               myDmNote={myDmNote}
               onSaveMyDmNote={val => {
@@ -1255,7 +1365,7 @@ function App() {
               isOwnProfile={isViewingOwnProfile}
               isPrivateAccount={isPrivateAccount}
               profile={activeProfileData}
-              allUsers={initialUsers}
+              allUsers={allMembers}
               posts={posts}
               savedPostIds={savedPostIds}
               collections={collections}
@@ -1268,6 +1378,7 @@ function App() {
               onEditProfile={() => setShowEditProfile(true)}
               onOpenSettings={() => handleSelectTab("settings")}
               onOpenAccountSwitcher={() => setShowAccountSwitcher(true)}
+              onLogout={handleLogout}
               onShareProfile={handleShareProfile}
               onOpenCreate={handleOpenCreate}
               onToggleFollow={handleToggleFollow}
@@ -1282,7 +1393,8 @@ function App() {
           {activeTab === "settings" && (
             <SettingsView
               userProfile={userProfile}
-              users={initialUsers}
+              accounts={accounts}
+              users={allMembers}
               posts={posts}
               hiddenPostIds={hiddenPostIds}
               closeFriendAuthors={closeFriendAuthors}
@@ -1297,6 +1409,8 @@ function App() {
               onUnhidePost={handleUnhidePost}
               onOpenAccountSwitcher={() => setShowAccountSwitcher(true)}
               onOpenEditProfile={() => setShowEditProfile(true)}
+              onImportJsonText={handleImportAccountsJson}
+              onLogout={handleLogout}
               onResetDemo={handleResetDemo}
             />
           )}
@@ -1305,7 +1419,7 @@ function App() {
         <SidebarRight
           userProfile={userProfile}
           posts={nonArchivedPosts}
-          users={initialUsers}
+          users={allMembers}
           followedAuthors={followedAuthors}
           onToggleFollow={handleToggleFollow}
           onOpenUserProfile={handleOpenUserProfile}
@@ -1356,7 +1470,7 @@ function App() {
       {shareModalPost && (
         <SharePostModal
           post={shareModalPost}
-          users={initialUsers}
+          users={allMembers}
           onSendPostToUser={handleSendPostToUser}
           onCopyLink={handleCopyPostLink}
           onClose={() => setShareModalPost(null)}

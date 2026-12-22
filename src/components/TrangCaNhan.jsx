@@ -31,6 +31,7 @@ function ProfileView({
   onEditProfile,
   onOpenSettings,
   onOpenAccountSwitcher,
+  onLogout,
   onShareProfile,
   onOpenCreate,
   onToggleFollow,
@@ -231,6 +232,14 @@ function ProfileView({
                   onClick={onOpenCreate}
                 >
                   ➕ Đăng bài
+                </button>
+                <button
+                  type="button"
+                  className="composer-clear-img"
+                  onClick={onLogout}
+                  title="Đăng xuất khỏi tài khoản"
+                >
+                  🚪 Đăng xuất
                 </button>
               </>
             ) : (
