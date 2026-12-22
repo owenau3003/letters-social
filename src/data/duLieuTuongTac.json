@@ -1,7 +1,1029 @@
 {
   "userCreatedPosts": [],
-  "postUpdatesById": {},
+  "postUpdatesById": {
+    "1": {
+      "author": "Nguyễn Minh Anh",
+      "handle": "minhanh.dev",
+      "shortName": "Minh Anh",
+      "content": "Hôm nay bắt đầu học React cùng @aulethanhtai!",
+      "hashtag": "#ReactJS #Tet2027",
+      "topic": "Học tập",
+      "likes": 14,
+      "likedByHandles": [],
+      "comments": 2,
+      "commentList": [
+        {
+          "id": 101,
+          "author": "Phạm Thu Hà",
+          "handle": "thuha.ui",
+          "text": "Giao diện Tết xịn quá Minh Anh ơi! 🌸",
+          "time": "08:42",
+          "likes": 0,
+          "likedByHandles": [],
+          "isOwn": false
+        },
+        {
+          "id": 102,
+          "author": "Trần Quốc Bảo",
+          "handle": "quocbao.k25",
+          "text": "Cố lên nha, Vite chạy nhanh thật sự 🔥",
+          "time": "08:50",
+          "likes": 0,
+          "likedByHandles": [],
+          "isOwn": false
+        }
+      ],
+      "pinned": false,
+      "archived": false,
+      "hideLikes": false,
+      "commentsDisabled": false
+    },
+    "2": {
+      "author": "Trần Quốc Bảo",
+      "handle": "quocbao.k25",
+      "shortName": "Quốc Bảo",
+      "content": "Mình vừa tạo Component đầu tiên.",
+      "hashtag": "#Component #LettersSocial #UDW",
+      "topic": "Học tập",
+      "likes": 7,
+      "likedByHandles": [],
+      "comments": 1,
+      "commentList": [
+        {
+          "id": 201,
+          "author": "Lê Hoài Nam",
+          "handle": "hoainam.web",
+          "text": "Tách component xong nhìn code gọn hẳn luôn 👏",
+          "time": "09:28",
+          "likes": 0,
+          "likedByHandles": [],
+          "isOwn": false
+        }
+      ],
+      "pinned": false,
+      "archived": false,
+      "hideLikes": false,
+      "commentsDisabled": false
+    },
+    "3": {
+      "author": "Lê Hoài Nam",
+      "handle": "hoainam.web",
+      "shortName": "Hoài Nam",
+      "content": "Props giúp tái sử dụng giao diện.",
+      "hashtag": "#ReactProps #CleanUI #Xuan2027",
+      "topic": "Học tập",
+      "likes": 12,
+      "likedByHandles": [],
+      "comments": 1,
+      "commentList": [
+        {
+          "id": 301,
+          "author": "Võ Gia Huy",
+          "handle": "giahuy.codes",
+          "text": "Chuẩn luôn, truyền dữ liệu xuống PostCard cực mượt!",
+          "time": "10:15",
+          "likes": 0,
+          "likedByHandles": [],
+          "isOwn": false
+        }
+      ],
+      "pinned": false,
+      "archived": false,
+      "hideLikes": false,
+      "commentsDisabled": false
+    },
+    "4": {
+      "author": "Phạm Thu Hà",
+      "handle": "thuha.ui",
+      "shortName": "Thu Hà",
+      "content": "State thay đổi, giao diện cập nhật.",
+      "hashtag": "#useState #ReRender #LettersSocial",
+      "topic": "Học tập",
+      "likes": 19,
+      "likedByHandles": [],
+      "comments": 3,
+      "commentList": [
+        {
+          "id": 401,
+          "author": "Nguyễn Minh Anh",
+          "handle": "minhanh.dev",
+          "text": "Đúng trọng tâm của React luôn nè ❤️",
+          "time": "11:25",
+          "likes": 0,
+          "likedByHandles": [],
+          "isOwn": false
+        },
+        {
+          "id": 402,
+          "author": "Võ Gia Huy",
+          "handle": "giahuy.codes",
+          "text": "Nhớ đừng mutate trực tiếp mảng state nha mọi người!",
+          "time": "11:32",
+          "likes": 0,
+          "likedByHandles": [],
+          "isOwn": false
+        },
+        {
+          "id": 403,
+          "author": "Âu Lê Thành Tài",
+          "handle": "aulethanhtai",
+          "text": "Dùng spread operator `[newPost, ...prev]` là chuẩn bài 🧧",
+          "time": "11:40",
+          "likes": 0,
+          "likedByHandles": [],
+          "isOwn": true
+        }
+      ],
+      "pinned": false,
+      "archived": false,
+      "hideLikes": false,
+      "commentsDisabled": false
+    },
+    "5": {
+      "author": "Võ Gia Huy",
+      "handle": "giahuy.codes",
+      "shortName": "Gia Huy",
+      "content": "Cùng xây dựng Letters Social Mini!",
+      "hashtag": "#LettersSocialMini #ReactVite #Tet",
+      "topic": "Học tập",
+      "likes": 15,
+      "likedByHandles": [],
+      "comments": 2,
+      "commentList": [
+        {
+          "id": 501,
+          "author": "Trần Quốc Bảo",
+          "handle": "quocbao.k25",
+          "text": "Góc học tập Tết có hoa mai với bao lì xì đẹp quá 🌼",
+          "time": "13:55",
+          "likes": 0,
+          "likedByHandles": [],
+          "isOwn": false
+        },
+        {
+          "id": 502,
+          "author": "Phạm Thu Hà",
+          "handle": "thuha.ui",
+          "text": "Chúc cả lớp Tết Đinh Mùi 2027 học tốt nha!",
+          "time": "14:05",
+          "likes": 0,
+          "likedByHandles": [],
+          "isOwn": false
+        }
+      ],
+      "pinned": false,
+      "archived": false,
+      "hideLikes": false,
+      "commentsDisabled": false
+    },
+    "6": {
+      "author": "Đặng Khánh Linh",
+      "handle": "khanhlinh.design",
+      "shortName": "Khánh Linh",
+      "content": "Bảng màu đỏ son & vàng mai giúp giao diện Tết nổi bật nhưng vẫn dịu mắt!",
+      "hashtag": "#UIDesign #Tet2027 #Glassmorphism",
+      "topic": "Công nghệ",
+      "likes": 24,
+      "likedByHandles": [],
+      "comments": 1,
+      "commentList": [
+        {
+          "id": 601,
+          "author": "Phan Thảo Vy",
+          "handle": "thaovy.creative",
+          "text": "Phối màu sang xịn mịn thật sự luôn Linh ơi ✨",
+          "time": "14:35",
+          "likes": 0,
+          "likedByHandles": [],
+          "isOwn": false
+        }
+      ],
+      "pinned": false,
+      "archived": false,
+      "hideLikes": false,
+      "commentsDisabled": false
+    },
+    "7": {
+      "author": "Hoàng Minh Tuấn",
+      "handle": "minhtuan.js",
+      "shortName": "Minh Tuấn",
+      "content": "Test xong responsive trên cả điện thoại, iPad và laptop — mọi người thích tính năng nào nhất trên Letters Social?",
+      "hashtag": "#Responsive #Poll #LettersSocial",
+      "topic": "Công nghệ",
+      "likes": 16,
+      "likedByHandles": [],
+      "comments": 1,
+      "commentList": [
+        {
+          "id": 701,
+          "author": "Bùi Ngọc Trâm",
+          "handle": "ngoctram.k25",
+          "text": "Thanh điều hướng dưới đáy trên điện thoại bấm rất tiện tay 👍",
+          "time": "15:22",
+          "likes": 0,
+          "likedByHandles": [],
+          "isOwn": false
+        }
+      ],
+      "pinned": false,
+      "archived": false,
+      "hideLikes": false,
+      "commentsDisabled": false,
+      "poll": {
+        "question": "Tính năng Instagram nào bạn thích nhất?",
+        "options": [
+          {
+            "id": "opt-1",
+            "text": "📸 Story 24h & Tin nổi bật",
+            "votes": 7
+          },
+          {
+            "id": "opt-2",
+            "text": "🎬 Thước phim Reels Tết",
+            "votes": 5
+          },
+          {
+            "id": "opt-3",
+            "text": "💬 Tin nhắn & Notes",
+            "votes": 4
+          },
+          {
+            "id": "opt-4",
+            "text": "🌙 Giao diện Đêm Giao Thừa",
+            "votes": 6
+          }
+        ],
+        "votedOptionId": null
+      }
+    },
+    "8": {
+      "author": "Bùi Ngọc Trâm",
+      "handle": "ngoctram.k25",
+      "shortName": "Ngọc Trâm",
+      "content": "Double-tap thả tim và xem Story có thanh chạy giống Instagram quá mọi người!",
+      "hashtag": "#InstagramUI #ReactHooks #UDW",
+      "topic": "Công nghệ",
+      "likes": 18,
+      "likedByHandles": [],
+      "comments": 1,
+      "commentList": [
+        {
+          "id": 801,
+          "author": "Ngô Đức Anh",
+          "handle": "ducanh.vite",
+          "text": "Còn có lưu bài viết vào Bộ sưu tập nữa nè 🔖",
+          "time": "16:18",
+          "likes": 0,
+          "likedByHandles": [],
+          "isOwn": false
+        }
+      ],
+      "pinned": false,
+      "archived": false,
+      "hideLikes": false,
+      "commentsDisabled": false
+    },
+    "9": {
+      "author": "Ngô Đức Anh",
+      "handle": "ducanh.vite",
+      "shortName": "Đức Anh",
+      "content": "Build Vite chưa tới 1 giây, đẩy lên GitHub Pages là cả lớp vào dùng được ngay.",
+      "hashtag": "#ViteJS #Deploy #WebDev",
+      "topic": "Công nghệ",
+      "likes": 15,
+      "likedByHandles": [],
+      "comments": 0,
+      "commentList": [],
+      "pinned": false,
+      "archived": false,
+      "hideLikes": false,
+      "commentsDisabled": false
+    },
+    "10": {
+      "author": "Phan Thảo Vy",
+      "handle": "thaovy.creative",
+      "shortName": "Thảo Vy",
+      "content": "Chúc cả lớp Ứng dụng Web và @aulethanhtai một năm Đinh Mùi 2027 tràn ngập niềm vui và điểm A+! 🧧🌼",
+      "hashtag": "#TetDinhMui2027 #LettersSocial #K25",
+      "topic": "Chia sẻ",
+      "likes": 31,
+      "likedByHandles": [],
+      "comments": 2,
+      "commentList": [
+        {
+          "id": 1001,
+          "author": "Nguyễn Minh Anh",
+          "handle": "minhanh.dev",
+          "text": "Xin vía điểm A+ nha Thảo Vy ơi 🧧✨",
+          "time": "18:20",
+          "likes": 0,
+          "likedByHandles": [],
+          "isOwn": false
+        },
+        {
+          "id": 1002,
+          "author": "Võ Gia Huy",
+          "handle": "giahuy.codes",
+          "text": "Chúc mừng năm mới cả lớp! 🎉",
+          "time": "18:29",
+          "likes": 0,
+          "likedByHandles": [],
+          "isOwn": false
+        }
+      ],
+      "pinned": false,
+      "archived": false,
+      "hideLikes": false,
+      "commentsDisabled": false
+    },
+    "11": {
+      "author": "Âu Lê Thành Tài",
+      "handle": "aulethanhtai",
+      "shortName": "Tài",
+      "content": "Chào mừng mọi người đến với Letters Social — mạng xã hội mini chủ đề Tết Đinh Mùi 2027! Hôm nay mình đã hoàn thiện phần hiển thị có điều kiện (Conditional Rendering): ẩn/hiện form đăng bài, xem thêm/thu gọn bài dài, lọc theo chủ đề và lọc bài đã thích cực mượt luôn nhé! 🏮✨",
+      "hashtag": "#LettersSocial #TetDinhMui2027 #ReactVite",
+      "topic": "Công nghệ",
+      "likes": 16,
+      "likedByHandles": [],
+      "comments": 2,
+      "commentList": [
+        {
+          "id": 1101,
+          "author": "Nguyễn Minh Anh",
+          "handle": "minhanh.dev",
+          "text": "App đẹp chuẩn Instagram luôn Tài ơi! ❤️",
+          "time": "08:15",
+          "likes": 0,
+          "likedByHandles": [],
+          "isOwn": false
+        },
+        {
+          "id": 1102,
+          "author": "Đặng Khánh Linh",
+          "handle": "khanhlinh.design",
+          "text": "Thích nhất mấy cái thẻ chữ Tết với Story có thanh chạy 🧧",
+          "time": "08:22",
+          "likes": 0,
+          "likedByHandles": [],
+          "isOwn": false
+        }
+      ],
+      "pinned": true,
+      "archived": false,
+      "hideLikes": false,
+      "commentsDisabled": false
+    },
+    "12": {
+      "author": "Âu Lê Thành Tài",
+      "handle": "aulethanhtai",
+      "shortName": "Tài",
+      "content": "Sáng cuối tuần ra quán cà phê cùng hội bạn K25 hoàn thiện Reels, Story 24h, quản lý tài khoản bằng JSON và chế độ Đêm Giao Thừa. Cảm giác cùng nhau trao đổi từng dòng code React, kiểm tra từng chức năng trước khi nộp bài thật sự rất vui và đáng nhớ! 🌙☕",
+      "hashtag": "#FrontendDev #LettersSocial #K25",
+      "topic": "Công nghệ",
+      "likes": 21,
+      "likedByHandles": [],
+      "comments": 1,
+      "commentList": [
+        {
+          "id": 1201,
+          "author": "Hoàng Minh Tuấn",
+          "handle": "minhtuan.js",
+          "text": "Chuyển qua Dark Mode nhìn sang hết nấc luôn Tài ơi 🔥",
+          "time": "10:52",
+          "likes": 0,
+          "likedByHandles": [],
+          "isOwn": false
+        }
+      ],
+      "pinned": false,
+      "archived": false,
+      "hideLikes": false,
+      "commentsDisabled": false
+    },
+    "13": {
+      "author": "Âu Lê Thành Tài",
+      "handle": "aulethanhtai",
+      "shortName": "Tài",
+      "content": "Cả lớp chọn xem tụi mình nên tụ tập chụp bộ ảnh Tết ở đâu nhé! 📸🧧",
+      "hashtag": "#Tet2027 #Poll #K25",
+      "topic": "Chia sẻ",
+      "likes": 19,
+      "likedByHandles": [],
+      "comments": 1,
+      "commentList": [
+        {
+          "id": 1301,
+          "author": "Phan Thảo Vy",
+          "handle": "thaovy.creative",
+          "text": "Vote phố lồng đèn buổi tối lên hình bao lung linh luôn ✨",
+          "time": "19:28",
+          "likes": 0,
+          "likedByHandles": [],
+          "isOwn": false
+        }
+      ],
+      "pinned": false,
+      "archived": false,
+      "hideLikes": false,
+      "commentsDisabled": false,
+      "poll": {
+        "question": "Cuối tuần lớp mình đi chụp ảnh Tết ở đâu?",
+        "options": [
+          {
+            "id": "tai-opt-1",
+            "text": "🌸 Chợ hoa xuân Hồ Thị Kỷ",
+            "votes": 9
+          },
+          {
+            "id": "tai-opt-2",
+            "text": "🏮 Phố lồng đèn Lương Nhữ Học",
+            "votes": 11
+          },
+          {
+            "id": "tai-opt-3",
+            "text": "☕ Quán cà phê decor Tết Quận 1",
+            "votes": 6
+          }
+        ],
+        "votedOptionId": null
+      }
+    },
+    "14": {
+      "author": "Nguyễn Minh Anh",
+      "handle": "minhanh.dev",
+      "shortName": "Minh Anh",
+      "content": "Ly cà phê sữa đá + React Hooks buổi trưa là chân ái! Ai đang học bài cùng mình không? ☕💻",
+      "hashtag": "#CafeCode #ReactHooks #Saigon",
+      "topic": "Học tập",
+      "likes": 18,
+      "likedByHandles": [],
+      "comments": 1,
+      "commentList": [
+        {
+          "id": 1401,
+          "author": "Lê Hoài Nam",
+          "handle": "hoainam.web",
+          "text": "Quán này ánh sáng đẹp quá, cho xin địa chỉ với Minh Anh!",
+          "time": "12:25",
+          "likes": 0,
+          "likedByHandles": [],
+          "isOwn": false
+        }
+      ],
+      "pinned": false,
+      "archived": false,
+      "hideLikes": false,
+      "commentsDisabled": false
+    },
+    "15": {
+      "author": "Nguyễn Minh Anh",
+      "handle": "minhanh.dev",
+      "shortName": "Minh Anh",
+      "content": "Tip nhỏ cho bạn mới học React: luôn truyền thuộc tính key duy nhất (như post.id) khi render danh sách bằng .map(), và khi dùng Conditional Rendering hãy phân biệt rõ if trước return, toán tử ba ngôi (? :) cho 2 nhánh, và toán tử && khi chỉ cần ẩn/hiện một khối giao diện nhé!",
+      "hashtag": "#ReactTips #CleanCode #UDW",
+      "topic": "Học tập",
+      "likes": 23,
+      "likedByHandles": [],
+      "comments": 1,
+      "commentList": [
+        {
+          "id": 1501,
+          "author": "Bùi Ngọc Trâm",
+          "handle": "ngoctram.k25",
+          "text": "Lưu lại liền vào Bộ sưu tập Học React 🔖",
+          "time": "17:55",
+          "likes": 0,
+          "likedByHandles": [],
+          "isOwn": false
+        }
+      ],
+      "pinned": false,
+      "archived": false,
+      "hideLikes": false,
+      "commentsDisabled": false
+    },
+    "16": {
+      "author": "Trần Quốc Bảo",
+      "handle": "quocbao.k25",
+      "shortName": "Quốc Bảo",
+      "content": "Hội bạn K25 khoe bao lì xì đỏ rực sân trường trước kỳ nghỉ Tết Đinh Mùi 2027! 🧧🎉",
+      "hashtag": "#LiXi2027 #Friends #K25",
+      "topic": "Chia sẻ",
+      "likes": 27,
+      "likedByHandles": [],
+      "comments": 2,
+      "commentList": [
+        {
+          "id": 1601,
+          "author": "Võ Gia Huy",
+          "handle": "giahuy.codes",
+          "text": "Tấm này ai cười cũng tươi rói luôn 😄",
+          "time": "14:15",
+          "likes": 0,
+          "likedByHandles": [],
+          "isOwn": false
+        },
+        {
+          "id": 1602,
+          "author": "Nguyễn Minh Anh",
+          "handle": "minhanh.dev",
+          "text": "Đầu năm lấy vía may mắn cả năm nha cả nhóm 🧧",
+          "time": "14:22",
+          "likes": 0,
+          "likedByHandles": [],
+          "isOwn": false
+        }
+      ],
+      "pinned": false,
+      "archived": false,
+      "hideLikes": false,
+      "commentsDisabled": false
+    },
+    "17": {
+      "author": "Trần Quốc Bảo",
+      "handle": "quocbao.k25",
+      "shortName": "Quốc Bảo",
+      "content": "Hoàng hôn rooftop Sài Gòn sau tuần ôn thi căng thẳng — nạp lại năng lượng đón xuân thôi 🌆🥤",
+      "hashtag": "#Rooftop #Sunset #SaigonChill",
+      "topic": "Chia sẻ",
+      "likes": 19,
+      "likedByHandles": [],
+      "comments": 1,
+      "commentList": [
+        {
+          "id": 1701,
+          "author": "Ngô Đức Anh",
+          "handle": "ducanh.vite",
+          "text": "View hoàng hôn đỉnh quá Bảo ơi!",
+          "time": "20:20",
+          "likes": 0,
+          "likedByHandles": [],
+          "isOwn": false
+        }
+      ],
+      "pinned": false,
+      "archived": false,
+      "hideLikes": false,
+      "commentsDisabled": false
+    },
+    "18": {
+      "author": "Lê Hoài Nam",
+      "handle": "hoainam.web",
+      "shortName": "Hoài Nam",
+      "content": "Dạo phố đèn lồng tối cuối năm — ánh đèn đỏ vàng phản chiếu đẹp đến nao lòng 🏮✨",
+      "hashtag": "#PhoLongDen #Tet2027 #NightWalk",
+      "topic": "Chia sẻ",
+      "likes": 25,
+      "likedByHandles": [],
+      "comments": 1,
+      "commentList": [
+        {
+          "id": 1801,
+          "author": "Phạm Thu Hà",
+          "handle": "thuha.ui",
+          "text": "Đúng vibe Tết cổ truyền luôn Nam ơi ❤️",
+          "time": "19:02",
+          "likes": 0,
+          "likedByHandles": [],
+          "isOwn": false
+        }
+      ],
+      "pinned": false,
+      "archived": false,
+      "hideLikes": false,
+      "commentsDisabled": false
+    },
+    "19": {
+      "author": "Lê Hoài Nam",
+      "handle": "hoainam.web",
+      "shortName": "Hoài Nam",
+      "content": "Bí quyết CSS Grid: dùng `minmax(0, 1fr)` thay vì `1fr` để cột giữa không bao giờ bị bung rộng khi chứa nội dung dài!",
+      "hashtag": "#CSSTips #Responsive #WebDesign",
+      "topic": "Công nghệ",
+      "likes": 17,
+      "likedByHandles": [],
+      "comments": 1,
+      "commentList": [
+        {
+          "id": 1901,
+          "author": "Hoàng Minh Tuấn",
+          "handle": "minhtuan.js",
+          "text": "Quá chuẩn, cứu mình bao nhiêu lần khỏi lỗi tràn ngang mobile 😂",
+          "time": "21:30",
+          "likes": 0,
+          "likedByHandles": [],
+          "isOwn": false
+        }
+      ],
+      "pinned": false,
+      "archived": false,
+      "hideLikes": false,
+      "commentsDisabled": false
+    },
+    "20": {
+      "author": "Phạm Thu Hà",
+      "handle": "thuha.ui",
+      "shortName": "Thu Hà",
+      "content": "Áo dài đỏ xuống chợ hoa xuân cùng Thảo Vy từ sáng sớm — nắng xuân nhẹ nhàng, sắc hoa đào hồng hòa cùng hoa mai vàng rực rỡ khắp con phố. Không khí Tết Đinh Mùi 2027 tràn ngập khắp nơi rồi, chúc cả lớp Ứng dụng Web một năm mới thật rực rỡ và tràn đầy năng lượng! 🌸🌼",
+      "hashtag": "#AoDai #ChoHoaXuan #TetDinhMui2027",
+      "topic": "Chia sẻ",
+      "likes": 34,
+      "likedByHandles": [],
+      "comments": 2,
+      "commentList": [
+        {
+          "id": 2001,
+          "author": "Phan Thảo Vy",
+          "handle": "thaovy.creative",
+          "text": "Hai đứa chụp hơn 100 tấm chọn mãi mới ra bộ này haha 📸💕",
+          "time": "15:42",
+          "likes": 0,
+          "likedByHandles": [],
+          "isOwn": false
+        },
+        {
+          "id": 2002,
+          "author": "Đặng Khánh Linh",
+          "handle": "khanhlinh.design",
+          "text": "Xinh xỉu luôn hai cô gái áo dài ơi 🌸✨",
+          "time": "15:50",
+          "likes": 0,
+          "likedByHandles": [],
+          "isOwn": false
+        }
+      ],
+      "pinned": false,
+      "archived": false,
+      "hideLikes": false,
+      "commentsDisabled": false
+    },
+    "21": {
+      "author": "Phạm Thu Hà",
+      "handle": "thuha.ui",
+      "shortName": "Thu Hà",
+      "content": "Tối nay mình mở phòng Live trò chuyện đón Tết cùng lớp K25 — mọi người nhớ bấm vào vòng tròn LIVE trên đầu bảng tin nha! 🔴✨",
+      "hashtag": "#InstagramLive #LettersSocial #K25",
+      "topic": "Chia sẻ",
+      "likes": 22,
+      "likedByHandles": [],
+      "comments": 1,
+      "commentList": [
+        {
+          "id": 2101,
+          "author": "Bùi Ngọc Trâm",
+          "handle": "ngoctram.k25",
+          "text": "Đã vào thả tim mỏi tay trong phòng Live của Hà rồi nè ❤️",
+          "time": "19:52",
+          "likes": 0,
+          "likedByHandles": [],
+          "isOwn": false
+        }
+      ],
+      "pinned": false,
+      "archived": false,
+      "hideLikes": false,
+      "commentsDisabled": false
+    },
+    "22": {
+      "author": "Võ Gia Huy",
+      "handle": "giahuy.codes",
+      "shortName": "Gia Huy",
+      "content": "Buổi học nhóm ngoài sân trường nắng vàng rực rỡ — vừa fix bug vừa bàn ý tưởng tính năng mới 💻☀️",
+      "hashtag": "#Teamwork #CampusLife #ReactJS",
+      "topic": "Học tập",
+      "likes": 20,
+      "likedByHandles": [],
+      "comments": 1,
+      "commentList": [
+        {
+          "id": 2201,
+          "author": "Đặng Khánh Linh",
+          "handle": "khanhlinh.design",
+          "text": "Ngồi ngoài sân mát rượi code năng suất hẳn luôn 🚀",
+          "time": "16:35",
+          "likes": 0,
+          "likedByHandles": [],
+          "isOwn": false
+        }
+      ],
+      "pinned": false,
+      "archived": false,
+      "hideLikes": false,
+      "commentsDisabled": false
+    },
+    "23": {
+      "author": "Võ Gia Huy",
+      "handle": "giahuy.codes",
+      "shortName": "Gia Huy",
+      "content": "LocalStorage giúp ứng dụng lưu lại bài viết, tin nhắn và hồ sơ ngay trên trình duyệt mà chưa cần backend!",
+      "hashtag": "#WebStorage #JavaScript #DevNotes",
+      "topic": "Công nghệ",
+      "likes": 13,
+      "likedByHandles": [],
+      "comments": 0,
+      "commentList": [],
+      "pinned": false,
+      "archived": false,
+      "hideLikes": false,
+      "commentsDisabled": false
+    },
+    "24": {
+      "author": "Đặng Khánh Linh",
+      "handle": "khanhlinh.design",
+      "shortName": "Khánh Linh",
+      "content": "Hẹn trà sữa cùng hội chị em K25 mừng hoàn thành bản thiết kế UI Letters Social 🧋🌸",
+      "hashtag": "#MilkTea #GirlsHangout #DesignTeam",
+      "topic": "Chia sẻ",
+      "likes": 29,
+      "likedByHandles": [],
+      "comments": 2,
+      "commentList": [
+        {
+          "id": 2401,
+          "author": "Bùi Ngọc Trâm",
+          "handle": "ngoctram.k25",
+          "text": "Trà sữa ít đường nhiều trân châu là số 1 luôn 😋",
+          "time": "17:02",
+          "likes": 0,
+          "likedByHandles": [],
+          "isOwn": false
+        },
+        {
+          "id": 2402,
+          "author": "Phạm Thu Hà",
+          "handle": "thuha.ui",
+          "text": "Lần sau nhớ gọi thêm bánh ngọt nha hội mình!",
+          "time": "17:10",
+          "likes": 0,
+          "likedByHandles": [],
+          "isOwn": false
+        }
+      ],
+      "pinned": false,
+      "archived": false,
+      "hideLikes": false,
+      "commentsDisabled": false
+    },
+    "25": {
+      "author": "Đặng Khánh Linh",
+      "handle": "khanhlinh.design",
+      "shortName": "Khánh Linh",
+      "content": "Mẹo thiết kế Glassmorphism đẹp cho web hiện đại: luôn kết hợp backdrop-filter: blur(14px) với nền bán trong suốt và viền sáng mảnh 1px để các thẻ nội dung nổi khối tinh tế trên nền hình Tết, đồng thời kiểm tra độ tương phản chữ thật kỹ cho cả chế độ sáng lẫn chế độ tối nhé! ✨",
+      "hashtag": "#DesignSystem #CSS #UIUX",
+      "topic": "Công nghệ",
+      "likes": 19,
+      "likedByHandles": [],
+      "comments": 1,
+      "commentList": [
+        {
+          "id": 2501,
+          "author": "Âu Lê Thành Tài",
+          "handle": "aulethanhtai",
+          "text": "Áp dụng lên cả Light Mode lẫn Dark Mode đều đẹp luôn!",
+          "time": "20:45",
+          "likes": 0,
+          "likedByHandles": [],
+          "isOwn": false
+        }
+      ],
+      "pinned": false,
+      "archived": false,
+      "hideLikes": false,
+      "commentsDisabled": false
+    },
+    "26": {
+      "author": "Hoàng Minh Tuấn",
+      "handle": "minhtuan.js",
+      "shortName": "Minh Tuấn",
+      "content": "Ngồi cùng team tối ưu lại từng thao tác chạm trên màn hình nhỏ 360px — không lệch một pixel nào! 📱⚡",
+      "hashtag": "#MobileFirst #JavaScript #Frontend",
+      "topic": "Công nghệ",
+      "likes": 14,
+      "likedByHandles": [],
+      "comments": 1,
+      "commentList": [
+        {
+          "id": 2601,
+          "author": "Ngô Đức Anh",
+          "handle": "ducanh.vite",
+          "text": "Mượt như app native luôn Tuấn ơi 🔥",
+          "time": "18:20",
+          "likes": 0,
+          "likedByHandles": [],
+          "isOwn": false
+        }
+      ],
+      "pinned": false,
+      "archived": false,
+      "hideLikes": false,
+      "commentsDisabled": false
+    },
+    "27": {
+      "author": "Hoàng Minh Tuấn",
+      "handle": "minhtuan.js",
+      "shortName": "Minh Tuấn",
+      "content": "Cảm giác tuyệt vời nhất của dev: chạy `oxlint` ra **0 warnings, 0 errors** và `vite build` xong trong chưa đầy nửa giây! 🚀",
+      "hashtag": "#DevLife #ViteJS #Oxlint",
+      "topic": "Công nghệ",
+      "likes": 26,
+      "likedByHandles": [],
+      "comments": 1,
+      "commentList": [
+        {
+          "id": 2701,
+          "author": "Trần Quốc Bảo",
+          "handle": "quocbao.k25",
+          "text": "Cảm giác yên bình nhất quả đất haha 😄",
+          "time": "22:10",
+          "likes": 0,
+          "likedByHandles": [],
+          "isOwn": false
+        }
+      ],
+      "pinned": false,
+      "archived": false,
+      "hideLikes": false,
+      "commentsDisabled": false
+    },
+    "28": {
+      "author": "Bùi Ngọc Trâm",
+      "handle": "ngoctram.k25",
+      "shortName": "Ngọc Trâm",
+      "content": "Chiều cuối năm hẹn hội bạn đi ăn vặt chợ đêm & chụp vài tấm kỷ niệm trước khi về quê ăn Tết 🍢✨",
+      "hashtag": "#NightMarket #K25Memories #Tet2027",
+      "topic": "Chia sẻ",
+      "likes": 24,
+      "likedByHandles": [],
+      "comments": 1,
+      "commentList": [
+        {
+          "id": 2801,
+          "author": "Đặng Khánh Linh",
+          "handle": "khanhlinh.design",
+          "text": "Đồ ăn chợ đêm nhìn hấp dẫn quá trời luôn Trâm ơi 😍",
+          "time": "17:45",
+          "likes": 0,
+          "likedByHandles": [],
+          "isOwn": false
+        }
+      ],
+      "pinned": false,
+      "archived": false,
+      "hideLikes": false,
+      "commentsDisabled": false
+    },
+    "29": {
+      "author": "Bùi Ngọc Trâm",
+      "handle": "ngoctram.k25",
+      "shortName": "Ngọc Trâm",
+      "content": "Checklist QA hôm nay: ✅ Đăng bài nhiều ảnh ✅ Bộ lọc màu ✅ Bình chọn ✅ Tin nhắn gửi ảnh ✅ Chuyển tài khoản — Pass 100%!",
+      "hashtag": "#QualityAssurance #ProductDesign #LettersSocial",
+      "topic": "Học tập",
+      "likes": 15,
+      "likedByHandles": [],
+      "comments": 0,
+      "commentList": [],
+      "pinned": false,
+      "archived": false,
+      "hideLikes": false,
+      "commentsDisabled": false
+    },
+    "30": {
+      "author": "Ngô Đức Anh",
+      "handle": "ducanh.vite",
+      "shortName": "Đức Anh",
+      "content": "Tụ tập đầu xuân nhận lì xì cùng anh em lớp Ứng dụng Web — chúc năm Đinh Mùi 2027 không bao giờ gặp bug production! 🧧😂",
+      "hashtag": "#NoBugs2027 #LiXi #WebDev",
+      "topic": "Chia sẻ",
+      "likes": 22,
+      "likedByHandles": [],
+      "comments": 1,
+      "commentList": [
+        {
+          "id": 3001,
+          "author": "Võ Gia Huy",
+          "handle": "giahuy.codes",
+          "text": "Lời chúc thiết thực nhất của dân IT luôn đó Đức Anh 🤣",
+          "time": "18:55",
+          "likes": 0,
+          "likedByHandles": [],
+          "isOwn": false
+        }
+      ],
+      "pinned": false,
+      "archived": false,
+      "hideLikes": false,
+      "commentsDisabled": false
+    },
+    "31": {
+      "author": "Ngô Đức Anh",
+      "handle": "ducanh.vite",
+      "shortName": "Đức Anh",
+      "content": "Tối ưu ảnh tải `loading=\"lazy\"` và nén bundle Gzip giúp trang mở tức thì kể cả trên 4G!",
+      "hashtag": "#WebPerformance #Optimization #Vite",
+      "topic": "Công nghệ",
+      "likes": 11,
+      "likedByHandles": [],
+      "comments": 0,
+      "commentList": [],
+      "pinned": false,
+      "archived": false,
+      "hideLikes": false,
+      "commentsDisabled": false
+    },
+    "32": {
+      "author": "Phan Thảo Vy",
+      "handle": "thaovy.creative",
+      "shortName": "Thảo Vy",
+      "content": "Album kỷ niệm mùa xuân K25: từ chợ hoa Tết đến lễ hội đầu xuân — kéo qua xem đủ 2 tấm nhé! 📸🏮",
+      "hashtag": "#SpringAlbum #Carousel #Tet2027",
+      "topic": "Chia sẻ",
+      "likes": 28,
+      "likedByHandles": [],
+      "comments": 1,
+      "commentList": [
+        {
+          "id": 3201,
+          "author": "Phạm Thu Hà",
+          "handle": "thuha.ui",
+          "text": "Tấm nào cũng xinh hết trơn, thích tính năng trượt nhiều ảnh quá!",
+          "time": "19:45",
+          "likes": 0,
+          "likedByHandles": [],
+          "isOwn": false
+        }
+      ],
+      "pinned": false,
+      "archived": false,
+      "hideLikes": false,
+      "commentsDisabled": false
+    },
+    "33": {
+      "author": "Phan Thảo Vy",
+      "handle": "thaovy.creative",
+      "shortName": "Thảo Vy",
+      "content": "Mỗi dòng code là một lá thư nhỏ, mỗi bức ảnh là một kỷ niệm thanh xuân đáng nhớ cùng lớp Ứng dụng Web 💌🌸",
+      "hashtag": "#LettersSocial #ThanhXuan #Xuan2027",
+      "topic": "Chia sẻ",
+      "likes": 20,
+      "likedByHandles": [],
+      "comments": 1,
+      "commentList": [
+        {
+          "id": 3301,
+          "author": "Âu Lê Thành Tài",
+          "handle": "aulethanhtai",
+          "text": "Caption sâu lắng quá Thảo Vy ơi 🏮❤️",
+          "time": "22:25",
+          "likes": 0,
+          "likedByHandles": [],
+          "isOwn": false
+        }
+      ],
+      "pinned": false,
+      "archived": false,
+      "hideLikes": false,
+      "commentsDisabled": false
+    }
+  },
   "deletedPostIds": [],
-  "notifications": null,
+  "notifications": [
+    {
+      "id": 1,
+      "type": "like",
+      "recipientHandle": "aulethanhtai",
+      "actorHandle": "minhanh.dev",
+      "actor": "Nguyễn Minh Anh",
+      "avatarColor": "#dc2626",
+      "avatarImage": "",
+      "message": "đã thích bình luận của bạn trong bài viết về useState.",
+      "time": "5 phút trước",
+      "unread": false
+    },
+    {
+      "id": 2,
+      "type": "follow",
+      "recipientHandle": "aulethanhtai",
+      "actorHandle": "thuha.ui",
+      "actor": "Phạm Thu Hà",
+      "avatarColor": "#b45309",
+      "avatarImage": "",
+      "message": "đã bắt đầu theo dõi bạn.",
+      "time": "18 phút trước",
+      "unread": false
+    },
+    {
+      "id": 3,
+      "type": "comment",
+      "recipientHandle": "aulethanhtai",
+      "actorHandle": "thaovy.creative",
+      "actor": "Phan Thảo Vy",
+      "avatarColor": "#9f1239",
+      "avatarImage": "",
+      "message": "đã nhắc đến bạn trong lời chúc Tết Đinh Mùi 2027!",
+      "time": "1 giờ trước",
+      "unread": false
+    }
+  ],
   "seenPostIdsByHandle": {}
 }
