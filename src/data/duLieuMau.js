@@ -46,6 +46,8 @@ export const avatarByHandle = {
   "thaovy.creative": avatarThaoVy
 };
 
+export const POST_TOPICS = ["Tất cả", "Học tập", "Công nghệ", "Chia sẻ"];
+
 export const studentInfo = {
   fullName: "Âu Lê Thành Tài",
   shortName: "Tài",
@@ -257,12 +259,14 @@ export const initialPosts = [
   {
     id: 11,
     author: "Âu Lê Thành Tài",
+    topic: "Công nghệ",
     handle: "aulethanhtai",
     shortName: "Tài",
     time: "08:10",
-    content: "Chào mừng mọi người đến với Letters Social — mạng xã hội mini chủ đề Tết Đinh Mùi 2027! 🏮✨",
+    content: "Chào mừng mọi người đến với Letters Social — mạng xã hội mini chủ đề Tết Đinh Mùi 2027! Hôm nay mình đã hoàn thiện phần hiển thị có điều kiện (Conditional Rendering): ẩn/hiện form đăng bài, xem thêm/thu gọn bài dài, lọc theo chủ đề và lọc bài đã thích cực mượt luôn nhé! 🏮✨",
     hashtag: "#LettersSocial #TetDinhMui2027 #ReactVite",
     likes: 16,
+    liked: false,
     comments: 2,
     pinned: true,
     isUserCreated: true,
@@ -292,12 +296,14 @@ export const initialPosts = [
   {
     id: 12,
     author: "Âu Lê Thành Tài",
+    topic: "Công nghệ",
     handle: "aulethanhtai",
     shortName: "Tài",
     time: "10:45",
-    content: "Sáng cuối tuần ra quán cà phê cùng hội bạn K25 hoàn thiện Reels, Story 24h và chế độ Đêm Giao Thừa 🌙☕",
+    content: "Sáng cuối tuần ra quán cà phê cùng hội bạn K25 hoàn thiện Reels, Story 24h, quản lý tài khoản bằng JSON và chế độ Đêm Giao Thừa. Cảm giác cùng nhau trao đổi từng dòng code React, kiểm tra từng chức năng trước khi nộp bài thật sự rất vui và đáng nhớ! 🌙☕",
     hashtag: "#FrontendDev #LettersSocial #K25",
     likes: 21,
+    liked: false,
     comments: 1,
     isUserCreated: true,
     commentList: [
@@ -317,12 +323,14 @@ export const initialPosts = [
   {
     id: 13,
     author: "Âu Lê Thành Tài",
+    topic: "Chia sẻ",
     handle: "aulethanhtai",
     shortName: "Tài",
     time: "19:20",
     content: "Cả lớp chọn xem tụi mình nên tụ tập chụp bộ ảnh Tết ở đâu nhé! 📸🧧",
     hashtag: "#Tet2027 #Poll #K25",
     likes: 19,
+    liked: false,
     comments: 1,
     isUserCreated: true,
     poll: {
@@ -354,12 +362,14 @@ export const initialPosts = [
   {
     id: 1,
     author: "Nguyễn Minh Anh",
+    topic: "Học tập",
     handle: "minhanh.dev",
     shortName: "Minh Anh",
     time: "08:30",
     content: "Hôm nay bắt đầu học React cùng @aulethanhtai!",
     hashtag: "#ReactJS #Tet2027",
     likes: 14,
+    liked: false,
     comments: 2,
     taggedHandles: ["aulethanhtai"],
     commentList: [
@@ -387,12 +397,14 @@ export const initialPosts = [
   {
     id: 14,
     author: "Nguyễn Minh Anh",
+    topic: "Học tập",
     handle: "minhanh.dev",
     shortName: "Minh Anh",
     time: "12:10",
     content: "Ly cà phê sữa đá + React Hooks buổi trưa là chân ái! Ai đang học bài cùng mình không? ☕💻",
     hashtag: "#CafeCode #ReactHooks #Saigon",
     likes: 18,
+    liked: false,
     comments: 1,
     commentList: [
       {
@@ -413,12 +425,14 @@ export const initialPosts = [
   {
     id: 15,
     author: "Nguyễn Minh Anh",
+    topic: "Học tập",
     handle: "minhanh.dev",
     shortName: "Minh Anh",
     time: "17:40",
-    content: "Tip nhỏ cho bạn mới: luôn truyền `key` duy nhất khi render `.map()` để React cập nhật DOM thật mượt nha!",
+    content: "Tip nhỏ cho bạn mới học React: luôn truyền thuộc tính key duy nhất (như post.id) khi render danh sách bằng .map(), và khi dùng Conditional Rendering hãy phân biệt rõ if trước return, toán tử ba ngôi (? :) cho 2 nhánh, và toán tử && khi chỉ cần ẩn/hiện một khối giao diện nhé!",
     hashtag: "#ReactTips #CleanCode #UDW",
     likes: 23,
+    liked: false,
     comments: 1,
     commentList: [
       {
@@ -439,12 +453,14 @@ export const initialPosts = [
   {
     id: 2,
     author: "Trần Quốc Bảo",
+    topic: "Học tập",
     handle: "quocbao.k25",
     shortName: "Quốc Bảo",
     time: "09:15",
     content: "Mình vừa tạo Component đầu tiên.",
     hashtag: "#Component #LettersSocial #UDW",
     likes: 7,
+    liked: false,
     comments: 1,
     commentList: [
       {
@@ -463,12 +479,14 @@ export const initialPosts = [
   {
     id: 16,
     author: "Trần Quốc Bảo",
+    topic: "Chia sẻ",
     handle: "quocbao.k25",
     shortName: "Quốc Bảo",
     time: "14:05",
     content: "Hội bạn K25 khoe bao lì xì đỏ rực sân trường trước kỳ nghỉ Tết Đinh Mùi 2027! 🧧🎉",
     hashtag: "#LiXi2027 #Friends #K25",
     likes: 27,
+    liked: false,
     comments: 2,
     commentList: [
       {
@@ -495,12 +513,14 @@ export const initialPosts = [
   {
     id: 17,
     author: "Trần Quốc Bảo",
+    topic: "Chia sẻ",
     handle: "quocbao.k25",
     shortName: "Quốc Bảo",
     time: "20:10",
     content: "Hoàng hôn rooftop Sài Gòn sau tuần ôn thi căng thẳng — nạp lại năng lượng đón xuân thôi 🌆🥤",
     hashtag: "#Rooftop #Sunset #SaigonChill",
     likes: 19,
+    liked: false,
     comments: 1,
     commentList: [
       {
@@ -522,12 +542,14 @@ export const initialPosts = [
   {
     id: 3,
     author: "Lê Hoài Nam",
+    topic: "Học tập",
     handle: "hoainam.web",
     shortName: "Hoài Nam",
     time: "10:00",
     content: "Props giúp tái sử dụng giao diện.",
     hashtag: "#ReactProps #CleanUI #Xuan2027",
     likes: 12,
+    liked: false,
     comments: 1,
     commentList: [
       {
@@ -546,12 +568,14 @@ export const initialPosts = [
   {
     id: 18,
     author: "Lê Hoài Nam",
+    topic: "Chia sẻ",
     handle: "hoainam.web",
     shortName: "Hoài Nam",
     time: "18:50",
     content: "Dạo phố đèn lồng tối cuối năm — ánh đèn đỏ vàng phản chiếu đẹp đến nao lòng 🏮✨",
     hashtag: "#PhoLongDen #Tet2027 #NightWalk",
     likes: 25,
+    liked: false,
     comments: 1,
     commentList: [
       {
@@ -571,12 +595,14 @@ export const initialPosts = [
   {
     id: 19,
     author: "Lê Hoài Nam",
+    topic: "Công nghệ",
     handle: "hoainam.web",
     shortName: "Hoài Nam",
     time: "21:15",
     content: "Bí quyết CSS Grid: dùng `minmax(0, 1fr)` thay vì `1fr` để cột giữa không bao giờ bị bung rộng khi chứa nội dung dài!",
     hashtag: "#CSSTips #Responsive #WebDesign",
     likes: 17,
+    liked: false,
     comments: 1,
     commentList: [
       {
@@ -598,12 +624,14 @@ export const initialPosts = [
   {
     id: 4,
     author: "Phạm Thu Hà",
+    topic: "Học tập",
     handle: "thuha.ui",
     shortName: "Thu Hà",
     time: "11:20",
     content: "State thay đổi, giao diện cập nhật.",
     hashtag: "#useState #ReRender #LettersSocial",
     likes: 19,
+    liked: false,
     comments: 3,
     commentList: [
       {
@@ -637,12 +665,14 @@ export const initialPosts = [
   {
     id: 20,
     author: "Phạm Thu Hà",
+    topic: "Chia sẻ",
     handle: "thuha.ui",
     shortName: "Thu Hà",
     time: "15:30",
-    content: "Áo dài đỏ xuống chợ hoa xuân cùng Thảo Vy — không khí Tết Đinh Mùi 2027 ngập tràn rồi mọi người ơi! 🌸🌼",
+    content: "Áo dài đỏ xuống chợ hoa xuân cùng Thảo Vy từ sáng sớm — nắng xuân nhẹ nhàng, sắc hoa đào hồng hòa cùng hoa mai vàng rực rỡ khắp con phố. Không khí Tết Đinh Mùi 2027 tràn ngập khắp nơi rồi, chúc cả lớp Ứng dụng Web một năm mới thật rực rỡ và tràn đầy năng lượng! 🌸🌼",
     hashtag: "#AoDai #ChoHoaXuan #TetDinhMui2027",
     likes: 34,
+    liked: false,
     comments: 2,
     commentList: [
       {
@@ -670,12 +700,14 @@ export const initialPosts = [
   {
     id: 21,
     author: "Phạm Thu Hà",
+    topic: "Chia sẻ",
     handle: "thuha.ui",
     shortName: "Thu Hà",
     time: "19:45",
     content: "Tối nay mình mở phòng Live trò chuyện đón Tết cùng lớp K25 — mọi người nhớ bấm vào vòng tròn LIVE trên đầu bảng tin nha! 🔴✨",
     hashtag: "#InstagramLive #LettersSocial #K25",
     likes: 22,
+    liked: false,
     comments: 1,
     commentList: [
       {
@@ -696,12 +728,14 @@ export const initialPosts = [
   {
     id: 5,
     author: "Võ Gia Huy",
+    topic: "Học tập",
     handle: "giahuy.codes",
     shortName: "Gia Huy",
     time: "13:45",
     content: "Cùng xây dựng Letters Social Mini!",
     hashtag: "#LettersSocialMini #ReactVite #Tet",
     likes: 15,
+    liked: false,
     comments: 2,
     commentList: [
       {
@@ -728,12 +762,14 @@ export const initialPosts = [
   {
     id: 22,
     author: "Võ Gia Huy",
+    topic: "Học tập",
     handle: "giahuy.codes",
     shortName: "Gia Huy",
     time: "16:20",
     content: "Buổi học nhóm ngoài sân trường nắng vàng rực rỡ — vừa fix bug vừa bàn ý tưởng tính năng mới 💻☀️",
     hashtag: "#Teamwork #CampusLife #ReactJS",
     likes: 20,
+    liked: false,
     comments: 1,
     commentList: [
       {
@@ -753,12 +789,14 @@ export const initialPosts = [
   {
     id: 23,
     author: "Võ Gia Huy",
+    topic: "Công nghệ",
     handle: "giahuy.codes",
     shortName: "Gia Huy",
     time: "21:00",
     content: "LocalStorage giúp ứng dụng lưu lại bài viết, tin nhắn và hồ sơ ngay trên trình duyệt mà chưa cần backend!",
     hashtag: "#WebStorage #JavaScript #DevNotes",
     likes: 13,
+    liked: false,
     comments: 0,
     commentList: [],
     status: "Đang học nhóm ở sân trường",
@@ -771,12 +809,14 @@ export const initialPosts = [
   {
     id: 6,
     author: "Đặng Khánh Linh",
+    topic: "Công nghệ",
     handle: "khanhlinh.design",
     shortName: "Khánh Linh",
     time: "14:20",
     content: "Bảng màu đỏ son & vàng mai giúp giao diện Tết nổi bật nhưng vẫn dịu mắt!",
     hashtag: "#UIDesign #Tet2027 #Glassmorphism",
     likes: 24,
+    liked: false,
     comments: 1,
     commentList: [
       {
@@ -795,12 +835,14 @@ export const initialPosts = [
   {
     id: 24,
     author: "Đặng Khánh Linh",
+    topic: "Chia sẻ",
     handle: "khanhlinh.design",
     shortName: "Khánh Linh",
     time: "16:50",
     content: "Hẹn trà sữa cùng hội chị em K25 mừng hoàn thành bản thiết kế UI Letters Social 🧋🌸",
     hashtag: "#MilkTea #GirlsHangout #DesignTeam",
     likes: 29,
+    liked: false,
     comments: 2,
     commentList: [
       {
@@ -827,12 +869,14 @@ export const initialPosts = [
   {
     id: 25,
     author: "Đặng Khánh Linh",
+    topic: "Công nghệ",
     handle: "khanhlinh.design",
     shortName: "Khánh Linh",
     time: "20:30",
-    content: "Mẹo thiết kế Glassmorphism đẹp: luôn kết hợp `backdrop-filter: blur(14px)` với viền sáng mảnh `1px` để thẻ nổi khối tinh tế ✨",
+    content: "Mẹo thiết kế Glassmorphism đẹp cho web hiện đại: luôn kết hợp backdrop-filter: blur(14px) với nền bán trong suốt và viền sáng mảnh 1px để các thẻ nội dung nổi khối tinh tế trên nền hình Tết, đồng thời kiểm tra độ tương phản chữ thật kỹ cho cả chế độ sáng lẫn chế độ tối nhé! ✨",
     hashtag: "#DesignSystem #CSS #UIUX",
     likes: 19,
+    liked: false,
     comments: 1,
     commentList: [
       {
@@ -854,12 +898,14 @@ export const initialPosts = [
   {
     id: 7,
     author: "Hoàng Minh Tuấn",
+    topic: "Công nghệ",
     handle: "minhtuan.js",
     shortName: "Minh Tuấn",
     time: "15:10",
     content: "Test xong responsive trên cả điện thoại, iPad và laptop — mọi người thích tính năng nào nhất trên Letters Social?",
     hashtag: "#Responsive #Poll #LettersSocial",
     likes: 16,
+    liked: false,
     comments: 1,
     poll: {
       question: "Tính năng Instagram nào bạn thích nhất?",
@@ -888,12 +934,14 @@ export const initialPosts = [
   {
     id: 26,
     author: "Hoàng Minh Tuấn",
+    topic: "Công nghệ",
     handle: "minhtuan.js",
     shortName: "Minh Tuấn",
     time: "18:05",
     content: "Ngồi cùng team tối ưu lại từng thao tác chạm trên màn hình nhỏ 360px — không lệch một pixel nào! 📱⚡",
     hashtag: "#MobileFirst #JavaScript #Frontend",
     likes: 14,
+    liked: false,
     comments: 1,
     commentList: [
       {
@@ -914,12 +962,14 @@ export const initialPosts = [
   {
     id: 27,
     author: "Hoàng Minh Tuấn",
+    topic: "Công nghệ",
     handle: "minhtuan.js",
     shortName: "Minh Tuấn",
     time: "22:00",
     content: "Cảm giác tuyệt vời nhất của dev: chạy `oxlint` ra **0 warnings, 0 errors** và `vite build` xong trong chưa đầy nửa giây! 🚀",
     hashtag: "#DevLife #ViteJS #Oxlint",
     likes: 26,
+    liked: false,
     comments: 1,
     commentList: [
       {
@@ -940,12 +990,14 @@ export const initialPosts = [
   {
     id: 8,
     author: "Bùi Ngọc Trâm",
+    topic: "Công nghệ",
     handle: "ngoctram.k25",
     shortName: "Ngọc Trâm",
     time: "16:05",
     content: "Double-tap thả tim và xem Story có thanh chạy giống Instagram quá mọi người!",
     hashtag: "#InstagramUI #ReactHooks #UDW",
     likes: 18,
+    liked: false,
     comments: 1,
     commentList: [
       {
@@ -964,12 +1016,14 @@ export const initialPosts = [
   {
     id: 28,
     author: "Bùi Ngọc Trâm",
+    topic: "Chia sẻ",
     handle: "ngoctram.k25",
     shortName: "Ngọc Trâm",
     time: "17:30",
     content: "Chiều cuối năm hẹn hội bạn đi ăn vặt chợ đêm & chụp vài tấm kỷ niệm trước khi về quê ăn Tết 🍢✨",
     hashtag: "#NightMarket #K25Memories #Tet2027",
     likes: 24,
+    liked: false,
     comments: 1,
     commentList: [
       {
@@ -990,12 +1044,14 @@ export const initialPosts = [
   {
     id: 29,
     author: "Bùi Ngọc Trâm",
+    topic: "Học tập",
     handle: "ngoctram.k25",
     shortName: "Ngọc Trâm",
     time: "20:00",
     content: "Checklist QA hôm nay: ✅ Đăng bài nhiều ảnh ✅ Bộ lọc màu ✅ Bình chọn ✅ Tin nhắn gửi ảnh ✅ Chuyển tài khoản — Pass 100%!",
     hashtag: "#QualityAssurance #ProductDesign #LettersSocial",
     likes: 15,
+    liked: false,
     comments: 0,
     commentList: [],
     status: "Check từng breakpoint trên iPad",
@@ -1008,12 +1064,14 @@ export const initialPosts = [
   {
     id: 9,
     author: "Ngô Đức Anh",
+    topic: "Công nghệ",
     handle: "ducanh.vite",
     shortName: "Đức Anh",
     time: "17:00",
     content: "Build Vite chưa tới 1 giây, đẩy lên GitHub Pages là cả lớp vào dùng được ngay.",
     hashtag: "#ViteJS #Deploy #WebDev",
     likes: 15,
+    liked: false,
     comments: 0,
     commentList: [],
     status: "Đang deploy lên GitHub Pages",
@@ -1024,12 +1082,14 @@ export const initialPosts = [
   {
     id: 30,
     author: "Ngô Đức Anh",
+    topic: "Chia sẻ",
     handle: "ducanh.vite",
     shortName: "Đức Anh",
     time: "18:40",
     content: "Tụ tập đầu xuân nhận lì xì cùng anh em lớp Ứng dụng Web — chúc năm Đinh Mùi 2027 không bao giờ gặp bug production! 🧧😂",
     hashtag: "#NoBugs2027 #LiXi #WebDev",
     likes: 22,
+    liked: false,
     comments: 1,
     commentList: [
       {
@@ -1049,12 +1109,14 @@ export const initialPosts = [
   {
     id: 31,
     author: "Ngô Đức Anh",
+    topic: "Công nghệ",
     handle: "ducanh.vite",
     shortName: "Đức Anh",
     time: "21:40",
     content: "Tối ưu ảnh tải `loading=\"lazy\"` và nén bundle Gzip giúp trang mở tức thì kể cả trên 4G!",
     hashtag: "#WebPerformance #Optimization #Vite",
     likes: 11,
+    liked: false,
     comments: 0,
     commentList: [],
     status: "Đang deploy lên GitHub Pages",
@@ -1067,12 +1129,14 @@ export const initialPosts = [
   {
     id: 10,
     author: "Phan Thảo Vy",
+    topic: "Chia sẻ",
     handle: "thaovy.creative",
     shortName: "Thảo Vy",
     time: "18:15",
     content: "Chúc cả lớp Ứng dụng Web và @aulethanhtai một năm Đinh Mùi 2027 tràn ngập niềm vui và điểm A+! 🧧🌼",
     hashtag: "#TetDinhMui2027 #LettersSocial #K25",
     likes: 31,
+    liked: false,
     comments: 2,
     taggedHandles: ["aulethanhtai"],
     commentList: [
@@ -1100,12 +1164,14 @@ export const initialPosts = [
   {
     id: 32,
     author: "Phan Thảo Vy",
+    topic: "Chia sẻ",
     handle: "thaovy.creative",
     shortName: "Thảo Vy",
     time: "19:30",
     content: "Album kỷ niệm mùa xuân K25: từ chợ hoa Tết đến lễ hội đầu xuân — kéo qua xem đủ 2 tấm nhé! 📸🏮",
     hashtag: "#SpringAlbum #Carousel #Tet2027",
     likes: 28,
+    liked: false,
     comments: 1,
     commentList: [
       {
@@ -1126,12 +1192,14 @@ export const initialPosts = [
   {
     id: 33,
     author: "Phan Thảo Vy",
+    topic: "Chia sẻ",
     handle: "thaovy.creative",
     shortName: "Thảo Vy",
     time: "22:15",
     content: "Mỗi dòng code là một lá thư nhỏ, mỗi bức ảnh là một kỷ niệm thanh xuân đáng nhớ cùng lớp Ứng dụng Web 💌🌸",
     hashtag: "#LettersSocial #ThanhXuan #Xuan2027",
     likes: 20,
+    liked: false,
     comments: 1,
     commentList: [
       {
@@ -1153,6 +1221,8 @@ export const initialNotifications = [
   {
     id: 1,
     type: "like",
+    recipientHandle: "aulethanhtai",
+    actorHandle: "minhanh.dev",
     actor: "Nguyễn Minh Anh",
     avatarColor: "#dc2626",
     avatarImage: avatarMinhAnh,
@@ -1163,6 +1233,8 @@ export const initialNotifications = [
   {
     id: 2,
     type: "follow",
+    recipientHandle: "aulethanhtai",
+    actorHandle: "thuha.ui",
     actor: "Phạm Thu Hà",
     avatarColor: "#b45309",
     avatarImage: avatarThuHa,
@@ -1173,10 +1245,12 @@ export const initialNotifications = [
   {
     id: 3,
     type: "comment",
+    recipientHandle: "aulethanhtai",
+    actorHandle: "thaovy.creative",
     actor: "Phan Thảo Vy",
     avatarColor: "#9f1239",
     avatarImage: avatarThaoVy,
-    message: "đã gửi lời chúc năm mới Đinh Mùi 2027 tới cả lớp!",
+    message: "đã nhắc đến bạn trong lời chúc Tết Đinh Mùi 2027!",
     time: "1 giờ trước",
     unread: false
   }

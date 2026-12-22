@@ -241,15 +241,11 @@ export function dangNhapBangJson(accounts, identifier, password) {
       (acc.email && acc.email.toLowerCase() === key)
   );
 
-  if (!found) {
+  if (!found || found.password !== pass) {
     return {
       ok: false,
-      error: "Không tìm thấy tài khoản trong dữ liệu JSON. Hãy kiểm tra lại hoặc Đăng ký mới!"
+      error: "Sai tài khoản hoặc mật khẩu. Vui lòng kiểm tra lại."
     };
-  }
-
-  if (found.password !== pass) {
-    return { ok: false, error: "Mật khẩu chưa chính xác. Vui lòng thử lại." };
   }
 
   return { ok: true, account: ganAnhMacDinh(found) };
@@ -335,6 +331,116 @@ export function dangKyBangJson(accounts, form) {
     account: newAccount,
     nextAccounts
   };
+}
+
+export function doiMatKhauBangJson(
+  accounts,
+  handle,
+  { currentPassword, newPassword, confirmPassword }
+) {
+  const cleanHandle = (handle || "").trim().toLowerCase();
+  const currentPass = currentPassword || "";
+  const nextPass = newPassword || "";
+  const confirmPass = confirmPassword || "";
+
+  if (!currentPass) {
+    return { ok: false, error: "Vui lòng nhập mật khẩu hiện tại." };
+  }
+
+  const target = accounts.find(
+    acc => (acc.handle || "").trim().toLowerCase() === cleanHandle
+  );
+  if (!target) {
+    return { ok: false, error: "Không tìm thấy tài khoản hiện tại trong dữ liệu JSON." };
+  }
+
+  if (target.password !== currentPass) {
+    return { ok: false, error: "Mật khẩu hiện tại chưa chính xác." };
+  }
+
+  if (nextPass.length < 6) {
+    return { ok: false, error: "Mật khẩu mới cần có ít nhất 6 ký tự." };
+  }
+
+  if (nextPass === currentPass) {
+    return { ok: false, error: "Mật khẩu mới phải khác mật khẩu hiện tại." };
+  }
+
+  if (nextPass !== confirmPass) {
+    return { ok: false, error: "Xác nhận mật khẩu mới không khớp." };
+  }
+
+  const nextAccounts = accounts.map(acc =>
+    (acc.handle || "").trim().toLowerCase() === cleanHandle
+      ? { ...acc, password: nextPass }
+      : acc
+  );
+  luuDanhSachTaiKhoan(nextAccounts);
+
+  return {
+    ok: true,
+    nextAccounts
+  };
+}
+
+export function xacMinhQuenMatKhauBangJson(accounts, handle, email) {
+  const cleanHandle = (handle || "").trim().replace(/^@+/, "").toLowerCase();
+  const cleanEmail = (email || "").trim().toLowerCase();
+
+  if (!cleanHandle) {
+    return { ok: false, error: "Vui lòng nhập tên đăng nhập (@handle)." };
+  }
+  if (!cleanEmail) {
+    return { ok: false, error: "Vui lòng nhập email đã đăng ký với tài khoản." };
+  }
+
+  const found = accounts.find(
+    acc =>
+      (acc.handle || "").trim().toLowerCase() === cleanHandle &&
+      (acc.email || "").trim().toLowerCase() === cleanEmail
+  );
+
+  if (!found) {
+    return {
+      ok: false,
+      error: "Tên đăng nhập và email không khớp với bất kỳ tài khoản nào."
+    };
+  }
+
+  return { ok: true, account: ganAnhMacDinh(found) };
+}
+
+export function datLaiMatKhauQuenBangJson(
+  accounts,
+  handle,
+  { newPassword, confirmPassword }
+) {
+  const cleanHandle = (handle || "").trim().toLowerCase();
+  const nextPass = newPassword || "";
+  const confirmPass = confirmPassword || "";
+
+  if (nextPass.length < 6) {
+    return { ok: false, error: "Mật khẩu mới cần có ít nhất 6 ký tự." };
+  }
+  if (nextPass !== confirmPass) {
+    return { ok: false, error: "Xác nhận mật khẩu mới không khớp." };
+  }
+
+  const exists = accounts.some(
+    acc => (acc.handle || "").trim().toLowerCase() === cleanHandle
+  );
+  if (!exists) {
+    return { ok: false, error: "Không tìm thấy tài khoản cần đặt lại mật khẩu." };
+  }
+
+  const nextAccounts = accounts.map(acc =>
+    (acc.handle || "").trim().toLowerCase() === cleanHandle
+      ? { ...acc, password: nextPass }
+      : acc
+  );
+  luuDanhSachTaiKhoan(nextAccounts);
+
+  return { ok: true, nextAccounts };
 }
 
 export function taoChuoiJsonAnToan(accounts, hidePasswords = false) {

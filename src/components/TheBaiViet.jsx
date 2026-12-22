@@ -5,6 +5,7 @@ function PostCard({
   post,
   isSaved,
   isOwnPost,
+  onSelectTopic,
   onToggleLike,
   onDoubleTapLike,
   onToggleSave,
@@ -23,6 +24,7 @@ function PostCard({
   onOpenAuthorProfile,
   onClickHashtag
 }) {
+  const [expanded, setExpanded] = useState(false);
   const [showAllComments, setShowAllComments] = useState(false);
   const [commentInput, setCommentInput] = useState("");
   const [showHeartBurst, setShowHeartBurst] = useState(false);
@@ -30,6 +32,12 @@ function PostCard({
   const [menuOpen, setMenuOpen] = useState(false);
   const commentInputRef = useRef(null);
   const menuRef = useRef(null);
+
+  const isLongPost = post.content.length > 120;
+  const displayContent =
+    expanded || !isLongPost
+      ? post.content
+      : `${post.content.slice(0, 120)}...`;
 
   console.log("Render PostCard:", post.id);
 
@@ -127,8 +135,18 @@ function PostCard({
           </div>
         </button>
 
-        {/* Classic Instagram ••• More Menu */}
+        {/* Topic pill + Classic Instagram ••• More Menu */}
         <div className="ig-post-header-right" ref={menuRef}>
+          {post.topic && (
+            <button
+              type="button"
+              className="ig-topic-pill"
+              onClick={() => onSelectTopic?.(post.topic)}
+              title={`Lọc bài viết chủ đề ${post.topic}`}
+            >
+              {post.topic}
+            </button>
+          )}
           <button
             type="button"
             className="ig-more-btn"
@@ -327,7 +345,7 @@ function PostCard({
             <span className="quote-ornament-top" aria-hidden="true">
               ✦ Tết Đinh Mùi 2027 ✦
             </span>
-            <p className="quote-text">“{post.content}”</p>
+            <p className="quote-text">“{displayContent}”</p>
             <span className="quote-author">— {post.author} —</span>
           </div>
         )}
@@ -352,10 +370,10 @@ function PostCard({
                 : `Thích bài viết của ${post.author}`
             }
           >
-            <span className="ig-heart-icon" aria-hidden="true">
-              {post.liked ? "♥" : "♡"}
+            <span>
+              {post.liked ? "❤️ Đã thích" : "♡ Thích"}
+              {!post.hideLikes ? ` (${post.likes})` : ""}
             </span>
-            <span>{post.liked ? "Đã thích" : "Thích"}</span>
           </button>
 
           <button
@@ -406,7 +424,16 @@ function PostCard({
           >
             {post.handle || post.author}
           </button>{" "}
-          {post.content}{" "}
+          {displayContent}{" "}
+          {isLongPost && (
+            <button
+              type="button"
+              className="ig-readmore-btn"
+              onClick={() => setExpanded(v => !v)}
+            >
+              {expanded ? "Thu gọn" : "Xem thêm"}
+            </button>
+          )}{" "}
           {hashtagTokens.map(tag => (
             <button
               key={tag}

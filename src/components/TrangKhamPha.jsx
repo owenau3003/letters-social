@@ -1,7 +1,23 @@
 import { useMemo, useState } from "react";
+import UserAvatar from "./AnhDaiDien";
+
+function chuanHoaChuoi(text) {
+  return (text || "")
+    .trim()
+    .replace(/^@+/, "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/Đ/g, "D")
+    .toLowerCase();
+}
 
 function ExploreView({
   posts,
+  users = [],
+  currentHandle = "",
+  followedAuthors = [],
+  onToggleFollow,
   initialTag,
   onClearInitialTag,
   onOpenDetail,
@@ -23,13 +39,28 @@ function ExploreView({
   }, [posts]);
 
   const normalized = query.trim().toLowerCase();
+  const normalizedUserQuery = chuanHoaChuoi(query);
+  const myHandleLower = (currentHandle || "").toLowerCase();
+
+  const matchedUsers = useMemo(() => {
+    if (!normalizedUserQuery || query.trim().startsWith("#")) return [];
+    return users.filter(user => {
+      return (
+        chuanHoaChuoi(user.name).includes(normalizedUserQuery) ||
+        chuanHoaChuoi(user.handle).includes(normalizedUserQuery) ||
+        chuanHoaChuoi(user.role).includes(normalizedUserQuery)
+      );
+    });
+  }, [users, normalizedUserQuery, query]);
+
   const filtered = useMemo(() => {
+    const cleanNoAt = normalized.replace(/^@+/, "");
     const list = posts.filter(post => {
       if (!normalized) return true;
       return (
         post.content.toLowerCase().includes(normalized) ||
         post.author.toLowerCase().includes(normalized) ||
-        (post.handle || "").toLowerCase().includes(normalized) ||
+        (post.handle || "").toLowerCase().includes(cleanNoAt) ||
         (post.hashtag || "").toLowerCase().includes(normalized)
       );
     });
@@ -59,9 +90,21 @@ function ExploreView({
         <input
           type="text"
           className="ig-search-input"
-          placeholder="Tìm kiếm bài viết, #hashtag, tác giả..."
+          placeholder="Tìm bạn bè (@username, tên), bài viết hoặc #hashtag..."
           value={query}
           onChange={e => setQuery(e.target.value)}
+          onKeyDown={e => {
+            if (e.key === "Enter" && matchedUsers.length > 0) {
+              const exact =
+                matchedUsers.find(
+                  u => chuanHoaChuoi(u.handle) === normalizedUserQuery
+                ) || matchedUsers[0];
+              if (exact) {
+                e.preventDefault();
+                onOpenAuthorProfile(exact.name);
+              }
+            }
+          }}
         />
         {query && (
           <button
@@ -76,6 +119,69 @@ function ExploreView({
           </button>
         )}
       </div>
+
+      {/* Matched Accounts in Explore Search */}
+      {matchedUsers.length > 0 && (
+        <div className="explore-users-box">
+          <div className="ig-search-users-head">
+            <strong>👥 Bạn bè phù hợp ({matchedUsers.length})</strong>
+            <span>Bấm để mở trang cá nhân</span>
+          </div>
+          <ul className="ig-search-users-list">
+            {matchedUsers.map(user => {
+              const isMe = (user.handle || "").toLowerCase() === myHandleLower;
+              const isFollowing = followedAuthors.includes(user.name);
+              return (
+                <li key={user.handle || user.id} className="ig-search-user-row">
+                  <button
+                    type="button"
+                    className="ig-search-user-main"
+                    onClick={() => onOpenAuthorProfile(user.name)}
+                  >
+                    <UserAvatar
+                      src={user.avatarImage}
+                      name={user.name}
+                      color={user.avatarColor || "#b91c1c"}
+                      className="ig-suggest-avatar"
+                    />
+                    <div className="ig-suggest-meta">
+                      <strong>
+                        {user.name}
+                        {isMe ? " (Bạn)" : ""}
+                      </strong>
+                      <span>
+                        @{user.handle}
+                        {user.role ? ` • ${user.role}` : ""}
+                      </span>
+                    </div>
+                  </button>
+
+                  <div className="ig-search-user-actions">
+                    {!isMe && onToggleFollow && (
+                      <button
+                        type="button"
+                        className={`ig-follow-btn ${isFollowing ? "following" : ""}`}
+                        onClick={() =>
+                          onToggleFollow({ author: user.name, handle: user.handle })
+                        }
+                      >
+                        {isFollowing ? "Đang theo dõi" : "Theo dõi"}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="ig-search-open-profile-btn"
+                      onClick={() => onOpenAuthorProfile(user.name)}
+                    >
+                      Xem trang ›
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
 
       {/* Trending Hashtags */}
       <div className="explore-tags" aria-label="Hashtag thịnh hành">

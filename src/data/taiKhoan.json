@@ -1,5 +1,24 @@
 [
   {
+    "id": "acc-1797903676421",
+    "handle": "nguyenanhphuong",
+    "email": "anhphuong@gmail.com",
+    "password": "123456",
+    "fullName": "Nguyễn Ánh Phương",
+    "shortName": "Phương",
+    "studentId": "501250093",
+    "course": "Ứng dụng Web",
+    "greeting": "Tết Đinh Mùi 2027",
+    "role": "Thành viên Letters Social",
+    "bio": "Thành viên mới trên Letters Social • Đón Tết Đinh Mùi 2027 🏮✨",
+    "website": "letters-social.dev/nguyenanhphuong",
+    "avatarColor": "#c2410c",
+    "avatarImage": "",
+    "followersCount": 1,
+    "isPrimary": false,
+    "createdAt": "2026-12-22"
+  },
+  {
     "id": "acc-0",
     "handle": "aulethanhtai",
     "email": "tai.501250083@letters.edu.vn",

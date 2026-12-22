@@ -25,6 +25,7 @@ import {
   datLaiTaiKhoanJson,
   docDanhSachTaiKhoan,
   docPhienDangNhap,
+  doiMatKhauBangJson,
   dongBoDocTuFileDuAn,
   luuDanhSachTaiKhoan,
   luuPhienDangNhap,
@@ -57,7 +58,9 @@ const STORAGE_KEYS = {
   userStories: "letters-social-user-stories",
   dmNote: "letters-social-my-dm-note",
   theme: "letters-social-theme",
-  privateAccount: "letters-social-private"
+  privateAccount: "letters-social-private",
+  notifications: "letters-social-notifications",
+  seenPosts: "letters-social-seen-posts"
 };
 
 function loadJson(key, fallback) {
@@ -110,6 +113,7 @@ function App() {
   const [sessionHandle, setSessionHandle] = useState(
     () => docPhienDangNhap()?.handle || null
   );
+  const [authInitialMode, setAuthInitialMode] = useState("login");
   const [isPrivateAccount, setIsPrivateAccount] = useState(() =>
     Boolean(loadJson(STORAGE_KEYS.privateAccount, false))
   );
@@ -151,7 +155,12 @@ function App() {
     loadJson(STORAGE_KEYS.dmNote, "Đang hoàn thiện Letters Social 🏮")
   );
   const [activeDmHandle, setActiveDmHandle] = useState("minhanh.dev");
-  const [notifications, setNotifications] = useState(initialNotifications);
+  const [notifications, setNotifications] = useState(() =>
+    loadJson(STORAGE_KEYS.notifications, initialNotifications)
+  );
+  const [seenPostIdsByHandle, setSeenPostIdsByHandle] = useState(() =>
+    loadJson(STORAGE_KEYS.seenPosts, {})
+  );
   const [showFeed, setShowFeed] = useState(true);
   const [activeTab, setActiveTab] = useState("feed"); // "feed" | "explore" | "reels" | "members" | "messages" | "notifications" | "profile" | "settings"
   const [exploreTag, setExploreTag] = useState("");
@@ -163,6 +172,8 @@ function App() {
   const [liveModalState, setLiveModalState] = useState(null); // null | { isOwnLive: boolean }
   const [followListMode, setFollowListMode] = useState(null);
   const [selectedAuthor, setSelectedAuthor] = useState(null);
+  const [selectedTopic, setSelectedTopic] = useState("Tất cả");
+  const [likedOnly, setLikedOnly] = useState(false);
   const [showSearch, setShowSearch] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [filterMode, setFilterMode] = useState("newest");
@@ -190,14 +201,13 @@ function App() {
 
   const allSwitchableAccounts = accounts;
 
-  const allMembers = useMemo(() => {
+  const allAccountsAsMembers = useMemo(() => {
     const byHandle = new Map();
     for (const u of initialUsers) {
       byHandle.set(u.handle.toLowerCase(), u);
     }
     for (const acc of accounts) {
       const key = acc.handle.toLowerCase();
-      if (key === "aulethanhtai" && byHandle.size >= initialUsers.length) continue;
       if (!byHandle.has(key)) {
         byHandle.set(key, {
           id: acc.id,
@@ -205,8 +215,8 @@ function App() {
           handle: acc.handle,
           shortName: acc.shortName || acc.fullName,
           role: acc.role || "Thành viên mới",
-          status: "Vừa tham gia Letters Social ✨",
-          bio: acc.bio || "Thành viên mới trên Letters Social.",
+          status: acc.bio || "Thành viên Letters Social ✨",
+          bio: acc.bio || "Thành viên trên Letters Social.",
           avatarColor: acc.avatarColor || "#b91c1c",
           avatarImage: acc.avatarImage || "",
           followers: acc.followersCount || 1
@@ -225,6 +235,13 @@ function App() {
     }
     return [...byHandle.values()];
   }, [accounts]);
+
+  const allMembers = useMemo(() => {
+    const activeLower = (userProfile.handle || "").toLowerCase();
+    return allAccountsAsMembers.filter(
+      u => (u.handle || "").toLowerCase() !== activeLower
+    );
+  }, [allAccountsAsMembers, userProfile.handle]);
 
   const stories = useMemo(() => {
     const combined = [];
@@ -246,16 +263,55 @@ function App() {
     return combined;
   }, [posts, userStories]);
 
-  function pushNotification(type, actor, message, avatarColor = "#b91c1c") {
+  function markAllPostsSeenFor(handle, extraIds = []) {
+    const clean = (handle || "").trim().toLowerCase();
+    if (!clean) return;
+    setSeenPostIdsByHandle(prev => {
+      const existing = Array.isArray(prev[clean])
+        ? prev[clean]
+        : initialPosts.map(p => p.id);
+      const merged = [
+        ...new Set([...existing, ...posts.map(p => p.id), ...extraIds])
+      ];
+      return { ...prev, [clean]: merged };
+    });
+  }
+
+  function markPostSeen(postId) {
+    const clean = (userProfile.handle || "").trim().toLowerCase();
+    if (!clean || postId == null) return;
+    setSeenPostIdsByHandle(prev => {
+      const existing = Array.isArray(prev[clean])
+        ? prev[clean]
+        : initialPosts.map(p => p.id);
+      if (existing.includes(postId)) return prev;
+      return { ...prev, [clean]: [...existing, postId] };
+    });
+  }
+
+  function handleOpenDetail(postId) {
+    markPostSeen(postId);
+    setDetailPostId(postId);
+  }
+
+  function pushNotification({ type, recipientHandle, message }) {
+    const cleanRecipient = (recipientHandle || "").trim().toLowerCase();
+    const cleanActor = (userProfile.handle || "").trim().toLowerCase();
+    // Chuẩn Facebook / Instagram: tự tương tác bài của mình thì không tạo thông báo
+    if (!cleanRecipient || cleanRecipient === cleanActor) return;
+
     setNotifications(prev => [
       {
         id: Date.now() + Math.floor(Math.random() * 1000),
         type,
-        actor,
-        avatarColor,
+        recipientHandle: cleanRecipient,
+        actorHandle: cleanActor,
+        actor: userProfile.fullName,
+        avatarColor: userProfile.avatarColor || "#b91c1c",
+        avatarImage: userProfile.avatarImage || "",
         message,
         time: formatNowTime(),
-        unread: activeTab !== "notifications"
+        unread: true
       },
       ...prev
     ]);
@@ -266,6 +322,12 @@ function App() {
     luuPhienDangNhap(account.handle);
     setViewingProfileAuthor(null);
     setActiveTab("feed");
+    if (activeDmHandle.toLowerCase() === account.handle.toLowerCase()) {
+      const nextContact = allAccountsAsMembers.find(
+        u => u.handle.toLowerCase() !== account.handle.toLowerCase()
+      );
+      if (nextContact) setActiveDmHandle(nextContact.handle);
+    }
     setStatusMessage(`👋 Chào mừng ${account.fullName} (@${account.handle}) trở lại!`);
   }
 
@@ -280,6 +342,7 @@ function App() {
 
   function handleLogout() {
     xoaPhienDangNhap();
+    setAuthInitialMode("login");
     setSessionHandle(null);
     setViewingProfileAuthor(null);
     setShowEditProfile(false);
@@ -289,6 +352,28 @@ function App() {
     setLiveModalState(null);
     setDetailPostId(null);
     setStatusMessage("");
+  }
+
+  function handleGoToRegister() {
+    xoaPhienDangNhap();
+    setAuthInitialMode("register");
+    setSessionHandle(null);
+    setViewingProfileAuthor(null);
+    setShowEditProfile(false);
+    setShowAccountSwitcher(false);
+    setShowCreateStory(false);
+    setShareModalPost(null);
+    setLiveModalState(null);
+    setDetailPostId(null);
+    setStatusMessage("");
+  }
+
+  function handleChangePassword(form) {
+    const res = doiMatKhauBangJson(accounts, userProfile.handle, form);
+    if (!res.ok) return res;
+    setAccounts(res.nextAccounts);
+    setStatusMessage(`🔑 Đã đổi mật khẩu cho @${userProfile.handle} thành công!`);
+    return res;
   }
 
   function handleImportAccountsJson(rawText) {
@@ -308,7 +393,13 @@ function App() {
     setSessionHandle(account.handle);
     luuPhienDangNhap(account.handle);
     setViewingProfileAuthor(null);
-    setStatusMessage(`🔄 Đã chuyển sang tài khoản ${account.fullName} (@${account.handle})!`);
+    if (activeDmHandle.toLowerCase() === account.handle.toLowerCase()) {
+      const nextContact = allAccountsAsMembers.find(
+        u => u.handle.toLowerCase() !== account.handle.toLowerCase()
+      );
+      if (nextContact) setActiveDmHandle(nextContact.handle);
+    }
+    setStatusMessage(`🔐 Đã đăng nhập & chuyển sang tài khoản ${account.fullName} (@${account.handle})!`);
   }
 
   function handleCreateStory(storyInput) {
@@ -332,12 +423,6 @@ function App() {
         ? "💚 Đã đăng Tin Bạn thân (vòng xanh lá)!"
         : "📸 Đã đăng Tin 24h mới lên đầu bảng tin!"
     );
-    pushNotification(
-      "post",
-      userProfile.fullName,
-      `vừa chia sẻ một Tin mới: "${newStory.content.slice(0, 50)}"`,
-      userProfile.avatarColor || "#b91c1c"
-    );
   }
 
   function handleSaveProfile(updated) {
@@ -358,8 +443,8 @@ function App() {
     }
     setPosts(prev =>
       prev.map(post =>
-        post.isUserCreated &&
-        (post.author === prevName || post.handle === prevHandle)
+        post.author === prevName ||
+        (post.handle && post.handle.toLowerCase() === prevHandle.toLowerCase())
           ? {
               ...post,
               author: updated.fullName,
@@ -628,6 +713,7 @@ function App() {
   }
 
   function handleToggleLike(id) {
+    markPostSeen(id);
     const target = posts.find(p => p.id === id);
     if (!target) return;
     const willLike = !target.liked;
@@ -645,16 +731,16 @@ function App() {
     );
 
     if (willLike) {
-      pushNotification(
-        "like",
-        userProfile.fullName,
-        `đã thích bài viết của ${target.author}.`,
-        "#dc2626"
-      );
+      pushNotification({
+        type: "like",
+        recipientHandle: target.handle,
+        message: "đã thích bài viết của bạn."
+      });
     }
   }
 
   function handleDoubleTapLike(id) {
+    markPostSeen(id);
     const target = posts.find(p => p.id === id);
     if (!target || target.liked) return;
 
@@ -663,15 +749,15 @@ function App() {
         post.id === id ? { ...post, liked: true, likes: post.likes + 1 } : post
       )
     );
-    pushNotification(
-      "like",
-      userProfile.fullName,
-      `đã thả tim bài viết của ${target.author}.`,
-      "#dc2626"
-    );
+    pushNotification({
+      type: "like",
+      recipientHandle: target.handle,
+      message: "đã thả tim bài viết của bạn."
+    });
   }
 
   function handleToggleSave(id) {
+    markPostSeen(id);
     const isCurrentlySaved = savedPostIds.includes(id);
     setSavedPostIds(prev =>
       isCurrentlySaved ? prev.filter(item => item !== id) : [id, ...prev]
@@ -684,6 +770,7 @@ function App() {
   }
 
   function handleAddComment(postId, text) {
+    markPostSeen(postId);
     const target = posts.find(p => p.id === postId);
     const newComment = {
       id: Date.now() + Math.floor(Math.random() * 1000),
@@ -709,16 +796,19 @@ function App() {
     );
 
     if (target) {
-      pushNotification(
-        "comment",
-        userProfile.fullName,
-        `đã bình luận trong bài viết của ${target.author}: "${text}"`,
-        "#b45309"
-      );
+      pushNotification({
+        type: "comment",
+        recipientHandle: target.handle,
+        message: `đã bình luận bài viết của bạn: "${text}"`
+      });
     }
   }
 
   function handleToggleCommentLike(postId, commentId) {
+    const targetPost = posts.find(p => p.id === postId);
+    const targetComment = targetPost?.commentList?.find(c => c.id === commentId);
+    const willLike = targetComment ? !targetComment.liked : false;
+
     setPosts(prev =>
       prev.map(post => {
         if (post.id !== postId) return post;
@@ -726,16 +816,24 @@ function App() {
           ...post,
           commentList: (post.commentList || []).map(comment => {
             if (comment.id !== commentId) return comment;
-            const willLike = !comment.liked;
+            const nextLiked = !comment.liked;
             return {
               ...comment,
-              liked: willLike,
-              likes: Math.max(0, (comment.likes || 0) + (willLike ? 1 : -1))
+              liked: nextLiked,
+              likes: Math.max(0, (comment.likes || 0) + (nextLiked ? 1 : -1))
             };
           })
         };
       })
     );
+
+    if (willLike && targetComment?.handle) {
+      pushNotification({
+        type: "like",
+        recipientHandle: targetComment.handle,
+        message: `đã thích bình luận của bạn: "${targetComment.text}"`
+      });
+    }
   }
 
   function handleDeleteComment(postId, commentId) {
@@ -753,34 +851,29 @@ function App() {
   }
 
   function handleCreatePost(newPostData) {
-    setPosts(prev => {
-      const nextId = prev.reduce((max, item) => Math.max(max, item.id), 0) + 1;
-      const newPost = {
-        ...newPostData,
-        id: nextId,
-        likes: 0,
-        liked: false,
-        comments: 0,
-        commentList: [],
-        pinned: false,
-        archived: false,
-        isUserCreated: true
-      };
-      return [newPost, ...prev];
-    });
+    const nextId = posts.reduce((max, item) => Math.max(max, item.id), 0) + 1;
+    const newPost = {
+      ...newPostData,
+      id: nextId,
+      likes: 0,
+      liked: false,
+      comments: 0,
+      commentList: [],
+      pinned: false,
+      archived: false,
+      isUserCreated: true
+    };
+    setPosts(prev => [newPost, ...prev]);
+    markAllPostsSeenFor(userProfile.handle, [nextId]);
     setActiveTab("feed");
     setShowFeed(true);
     setShowCreateForm(false);
     setSelectedAuthor(null);
+    setSelectedTopic("Tất cả");
+    setLikedOnly(false);
     setSearchQuery("");
     setFilterMode("newest");
     setStatusMessage("🎉 Đã đăng bài viết mới lên bảng tin!");
-    pushNotification(
-      "post",
-      newPostData.author,
-      `vừa đăng một bài viết mới: "${newPostData.content.slice(0, 60)}"`,
-      newPostData.avatarColor || "#b91c1c"
-    );
   }
 
   function handleDeletePost(id) {
@@ -797,12 +890,14 @@ function App() {
         : [...prev, member.author]
     );
     if (!isFollowing) {
-      pushNotification(
-        "follow",
-        userProfile.fullName,
-        `đã bắt đầu theo dõi ${member.author}.`,
-        member.avatarColor || "#b91c1c"
-      );
+      const targetUser = allAccountsAsMembers.find(u => u.name === member.author);
+      if (targetUser?.handle) {
+        pushNotification({
+          type: "follow",
+          recipientHandle: targetUser.handle,
+          message: "đã bắt đầu theo dõi bạn."
+        });
+      }
       setStatusMessage(`✨ Bạn đã theo dõi ${member.author}!`);
     }
   }
@@ -827,12 +922,11 @@ function App() {
 
   function handleStoryReact(story, emoji) {
     setStatusMessage(`Đã thả ${emoji} vào tin của ${story.author}!`);
-    pushNotification(
-      "like",
-      userProfile.fullName,
-      `đã thả cảm xúc ${emoji} vào tin của ${story.author}.`,
-      story.avatarColor || "#dc2626"
-    );
+    pushNotification({
+      type: "like",
+      recipientHandle: story.handle,
+      message: `đã thả cảm xúc ${emoji} vào tin của bạn.`
+    });
   }
 
   function handleStoryReply(story, text) {
@@ -882,6 +976,7 @@ function App() {
     setMessagesByHandle(initialMessages);
     setMyDmNote("Đang hoàn thiện Letters Social 🏮");
     setNotifications(initialNotifications);
+    setSeenPostIdsByHandle({});
     setIsPrivateAccount(false);
     setDarkMode(false);
     setActiveTab("feed");
@@ -891,6 +986,7 @@ function App() {
   function handleSelectTab(tab) {
     setActiveTab(tab);
     if (tab === "feed") {
+      markAllPostsSeenFor(userProfile.handle);
       setShowSearch(false);
       setShowCreateForm(false);
       setFilterMode("newest");
@@ -900,7 +996,14 @@ function App() {
     } else if (tab === "profile") {
       setViewingProfileAuthor(null);
     } else if (tab === "notifications") {
-      setNotifications(prev => prev.map(item => ({ ...item, unread: false })));
+      const myHandle = (userProfile.handle || "").toLowerCase();
+      setNotifications(prev =>
+        prev.map(item =>
+          (item.recipientHandle || "aulethanhtai").toLowerCase() === myHandle
+            ? { ...item, unread: false }
+            : item
+        )
+      );
     }
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -920,6 +1023,20 @@ function App() {
       });
       composerTextareaRef.current?.focus();
     }, 60);
+  }
+
+  function handleResetFilters() {
+    setSelectedTopic("Tất cả");
+    setLikedOnly(false);
+    setSelectedAuthor(null);
+    setSearchQuery("");
+    setFilterMode("newest");
+  }
+
+  function handleSelectTopic(topic) {
+    setActiveTab("feed");
+    setShowFeed(true);
+    setSelectedTopic(topic);
   }
 
   function handleSelectAuthorFromAnywhere(author) {
@@ -974,6 +1091,11 @@ function App() {
       window.localStorage.setItem(STORAGE_KEYS.userStories, JSON.stringify(userStories));
       window.localStorage.setItem(STORAGE_KEYS.dmNote, JSON.stringify(myDmNote));
       window.localStorage.setItem(STORAGE_KEYS.privateAccount, JSON.stringify(isPrivateAccount));
+      window.localStorage.setItem(STORAGE_KEYS.notifications, JSON.stringify(notifications));
+      window.localStorage.setItem(
+        STORAGE_KEYS.seenPosts,
+        JSON.stringify(seenPostIdsByHandle)
+      );
     } catch {
       // Ignore storage errors
     }
@@ -986,7 +1108,9 @@ function App() {
     messagesByHandle,
     userStories,
     myDmNote,
-    isPrivateAccount
+    isPrivateAccount,
+    notifications,
+    seenPostIdsByHandle
   ]);
 
   useEffect(() => {
@@ -999,6 +1123,8 @@ function App() {
   const nonArchivedPosts = posts.filter(post => !post.archived);
   const filteredPosts = nonArchivedPosts.filter(post => {
     if (hiddenPostIds.includes(post.id)) return false;
+    if (selectedTopic !== "Tất cả" && post.topic !== selectedTopic) return false;
+    if (likedOnly && !post.liked) return false;
     if (selectedAuthor && post.author !== selectedAuthor) return false;
     if (filterMode === "withImage" && !post.image && !(post.images && post.images.length)) {
       return false;
@@ -1007,24 +1133,60 @@ function App() {
       return false;
     }
     if (!query) return true;
+    const cleanHandleQuery = query.replace(/^@+/, "");
     return (
       post.author.toLowerCase().includes(query) ||
+      (post.handle || "").toLowerCase().includes(cleanHandleQuery) ||
       post.content.toLowerCase().includes(query) ||
       (post.hashtag || "").toLowerCase().includes(query)
     );
   });
+
+  const hasActiveFilters =
+    selectedTopic !== "Tất cả" ||
+    likedOnly ||
+    Boolean(selectedAuthor) ||
+    Boolean(query) ||
+    filterMode !== "newest";
 
   const visiblePosts =
     filterMode === "mostLiked"
       ? [...filteredPosts].sort((a, b) => b.likes - a.likes)
       : filteredPosts;
 
-  const unreadNotifications = notifications.filter(n => n.unread).length;
+  const myHandleLower = (userProfile.handle || "").toLowerCase();
+  const mySeenPostIdSet = useMemo(() => {
+    const savedList = seenPostIdsByHandle[myHandleLower];
+    if (Array.isArray(savedList)) return new Set(savedList);
+    return new Set(initialPosts.map(p => p.id));
+  }, [seenPostIdsByHandle, myHandleLower]);
+
+  const unseenPostCount = useMemo(() => {
+    return nonArchivedPosts.filter(post => {
+      if (hiddenPostIds.includes(post.id)) return false;
+      const isMyPost =
+        (post.handle || "").toLowerCase() === myHandleLower ||
+        post.author === userProfile.fullName;
+      if (isMyPost) return false;
+      return !mySeenPostIdSet.has(post.id);
+    }).length;
+  }, [nonArchivedPosts, hiddenPostIds, myHandleLower, userProfile.fullName, mySeenPostIdSet]);
+
+  const myNotifications = notifications.filter(
+    item =>
+      (item.recipientHandle || "aulethanhtai").toLowerCase() === myHandleLower &&
+      (item.actorHandle || "").toLowerCase() !== myHandleLower
+  );
+  const unreadNotifications = myNotifications.filter(n => n.unread).length;
   const detailPost =
     detailPostId !== null ? posts.find(p => p.id === detailPostId) || null : null;
 
   const viewedMember = viewingProfileAuthor
-    ? allMembers.find(u => u.name === viewingProfileAuthor)
+    ? allAccountsAsMembers.find(
+        u =>
+          u.name === viewingProfileAuthor ||
+          (u.handle || "").toLowerCase() === viewingProfileAuthor.toLowerCase()
+      )
     : null;
 
   const activeProfileData = viewedMember
@@ -1062,11 +1224,14 @@ function App() {
   if (!loggedInAccount) {
     return (
       <TrangDangNhapDangKy
+        key={authInitialMode}
         accounts={accounts}
+        initialMode={authInitialMode}
         darkMode={darkMode}
         onToggleDarkMode={() => setDarkMode(prev => !prev)}
         onLoginSuccess={handleLoginSuccess}
         onRegisterSuccess={handleRegisterSuccess}
+        onResetPasswordSuccess={nextAccounts => setAccounts(nextAccounts)}
         onImportJsonText={handleImportAccountsJson}
       />
     );
@@ -1153,7 +1318,7 @@ function App() {
           onToggleSearch={handleToggleSearch}
           showCreateForm={showCreateForm}
           onOpenCreate={handleOpenCreate}
-          postCount={nonArchivedPosts.length}
+          unseenPostCount={unseenPostCount}
           memberCount={allMembers.length}
           unreadNotifications={unreadNotifications}
           darkMode={darkMode}
@@ -1178,14 +1343,42 @@ function App() {
 
           {activeTab === "feed" && (
             <>
+              {unseenPostCount > 0 && (
+                <button
+                  type="button"
+                  className="ig-new-posts-pill glass-card"
+                  onClick={() => {
+                    markAllPostsSeenFor(userProfile.handle);
+                    setShowFeed(true);
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                  }}
+                >
+                  <span>✨ Có {unseenPostCount} bài viết mới chưa xem</span>
+                  <strong>Nhấn để đánh dấu đã xem ✓</strong>
+                </button>
+              )}
+
               <Header
                 userProfile={userProfile}
-                posts={nonArchivedPosts}
+                allUsers={allAccountsAsMembers}
+                followedAuthors={followedAuthors}
+                onToggleFollow={handleToggleFollow}
+                onOpenUserProfile={handleOpenUserProfile}
+                visibleCount={visiblePosts.length}
+                totalCount={nonArchivedPosts.length}
                 stories={stories}
                 viewedStories={viewedStories}
                 closeFriendAuthors={closeFriendAuthors}
                 selectedAuthor={selectedAuthor}
                 onSelectAuthor={setSelectedAuthor}
+                selectedTopic={selectedTopic}
+                onTopicChange={setSelectedTopic}
+                likedOnly={likedOnly}
+                onLikedOnlyChange={setLikedOnly}
+                hasActiveFilters={hasActiveFilters}
+                onResetFilters={handleResetFilters}
+                showCreateForm={showCreateForm}
+                onToggleCreateForm={() => setShowCreateForm(v => !v)}
                 onOpenStory={handleOpenStory}
                 onOpenCreateStory={() => setShowCreateStory(true)}
                 onOpenLive={isOwn => setLiveModalState({ isOwnLive: Boolean(isOwn) })}
@@ -1198,15 +1391,18 @@ function App() {
                 onFilterChange={setFilterMode}
               />
 
-              <CreatePostForm
-                key={userProfile.handle}
-                userProfile={userProfile}
-                isOpen={showCreateForm}
-                onOpen={handleOpenCreate}
-                onClose={() => setShowCreateForm(false)}
-                onCreatePost={handleCreatePost}
-                textareaRef={composerTextareaRef}
-              />
+              {/* Bài 2 (Buổi 7): Conditional Rendering biểu mẫu bằng toán tử && */}
+              {showCreateForm && (
+                <CreatePostForm
+                  key={userProfile.handle}
+                  userProfile={userProfile}
+                  isOpen={showCreateForm}
+                  onOpen={handleOpenCreate}
+                  onClose={() => setShowCreateForm(false)}
+                  onCreatePost={handleCreatePost}
+                  textareaRef={composerTextareaRef}
+                />
+              )}
 
               <SuggestedStrip
                 users={allMembers}
@@ -1221,6 +1417,10 @@ function App() {
                   posts={visiblePosts}
                   savedPostIds={savedPostIds}
                   currentUserFullName={userProfile.fullName}
+                  currentUserHandle={userProfile.handle}
+                  hasActiveFilters={hasActiveFilters}
+                  onResetFilters={handleResetFilters}
+                  onSelectTopic={handleSelectTopic}
                   onToggleLike={handleToggleLike}
                   onDoubleTapLike={handleDoubleTapLike}
                   onToggleSave={handleToggleSave}
@@ -1235,7 +1435,7 @@ function App() {
                   onToggleCommentLike={handleToggleCommentLike}
                   onDeleteComment={handleDeleteComment}
                   onDelete={handleDeletePost}
-                  onOpenDetail={setDetailPostId}
+                  onOpenDetail={handleOpenDetail}
                   onOpenAuthorProfile={handleOpenUserProfile}
                   onClickHashtag={handleClickHashtag}
                 />
@@ -1254,9 +1454,13 @@ function App() {
             <ExploreView
               key={exploreTag}
               posts={nonArchivedPosts}
+              users={allAccountsAsMembers}
+              currentHandle={userProfile.handle}
+              followedAuthors={followedAuthors}
+              onToggleFollow={handleToggleFollow}
               initialTag={exploreTag}
               onClearInitialTag={() => setExploreTag("")}
-              onOpenDetail={setDetailPostId}
+              onOpenDetail={handleOpenDetail}
               onOpenAuthorProfile={handleOpenUserProfile}
             />
           )}
@@ -1312,25 +1516,35 @@ function App() {
                   <h1>🔔 Thông báo hoạt động</h1>
                   <p>Theo dõi lượt thích, bình luận, theo dõi và bài viết mới</p>
                 </div>
-                {notifications.length > 0 && (
+                {myNotifications.length > 0 && (
                   <button
                     type="button"
                     className="composer-secondary-btn"
-                    onClick={() => setNotifications([])}
+                    onClick={() =>
+                      setNotifications(prev =>
+                        prev.filter(
+                          item =>
+                            (item.recipientHandle || "aulethanhtai").toLowerCase() !==
+                            myHandleLower
+                        )
+                      )
+                    }
                   >
                     Xóa tất cả
                   </button>
                 )}
               </div>
 
-              {notifications.length === 0 ? (
+              {myNotifications.length === 0 ? (
                 <div className="ig-notif-empty">
                   <span className="empty-icon" aria-hidden="true">🔕</span>
-                  <p>Chưa có thông báo mới. Hãy tương tác trên bảng tin nhé!</p>
+                  <p>
+                    Chưa có thông báo mới cho @{userProfile.handle}. Khi người khác thích, bình luận hoặc theo dõi bạn, thông báo sẽ hiện ở đây!
+                  </p>
                 </div>
               ) : (
                 <ul className="ig-notif-list">
-                  {notifications.map(item => (
+                  {myNotifications.map(item => (
                     <li key={item.id} className="ig-notif-item">
                       <UserAvatar
                         src={item.avatarImage}
@@ -1385,13 +1599,14 @@ function App() {
               onOpenMessage={handleOpenDirectMessage}
               onBackToOwnProfile={() => setViewingProfileAuthor(null)}
               onOpenFollowList={setFollowListMode}
-              onOpenDetail={setDetailPostId}
+              onOpenDetail={handleOpenDetail}
               onTogglePin={handleTogglePin}
             />
           )}
 
           {activeTab === "settings" && (
             <SettingsView
+              key={userProfile.handle}
               userProfile={userProfile}
               accounts={accounts}
               users={allMembers}
@@ -1409,6 +1624,7 @@ function App() {
               onUnhidePost={handleUnhidePost}
               onOpenAccountSwitcher={() => setShowAccountSwitcher(true)}
               onOpenEditProfile={() => setShowEditProfile(true)}
+              onChangePassword={handleChangePassword}
               onImportJsonText={handleImportAccountsJson}
               onLogout={handleLogout}
               onResetDemo={handleResetDemo}
@@ -1481,8 +1697,10 @@ function App() {
       {showAccountSwitcher && (
         <AccountSwitcherModal
           accounts={allSwitchableAccounts}
-          activeHandle={userProfile.handle}
+          activeAccount={userProfile}
           onSelectAccount={handleSelectAccount}
+          onGoToRegister={handleGoToRegister}
+          onLogout={handleLogout}
           onClose={() => setShowAccountSwitcher(false)}
         />
       )}
@@ -1493,7 +1711,8 @@ function App() {
           post={detailPost}
           isSaved={savedPostIds.includes(detailPost.id)}
           isOwnPost={
-            Boolean(detailPost.isUserCreated) ||
+            (Boolean(detailPost.handle) &&
+              detailPost.handle.toLowerCase() === myHandleLower) ||
             detailPost.author === userProfile.fullName
           }
           onClose={() => setDetailPostId(null)}

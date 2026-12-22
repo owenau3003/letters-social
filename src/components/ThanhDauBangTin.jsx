@@ -1,4 +1,4 @@
-import { initialUsers, studentInfo } from "../data/duLieuMau";
+import { initialUsers, POST_TOPICS, studentInfo } from "../data/duLieuMau";
 import UserAvatar from "./AnhDaiDien";
 
 function getInitials(name) {
@@ -8,14 +8,38 @@ function getInitials(name) {
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
+function chuanHoaTimKiem(text) {
+  return (text || "")
+    .trim()
+    .replace(/^@+/, "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/Đ/g, "D")
+    .toLowerCase();
+}
+
 function Header({
   userProfile,
-  posts,
+  allUsers = [],
+  followedAuthors = [],
+  onToggleFollow,
+  onOpenUserProfile,
+  visibleCount,
+  totalCount,
   stories,
   viewedStories,
   closeFriendAuthors,
   selectedAuthor,
   onSelectAuthor,
+  selectedTopic,
+  onTopicChange,
+  likedOnly,
+  onLikedOnlyChange,
+  hasActiveFilters,
+  onResetFilters,
+  showCreateForm,
+  onToggleCreateForm,
   onOpenStory,
   onOpenCreateStory,
   onOpenLive,
@@ -27,6 +51,37 @@ function Header({
   filterMode,
   onFilterChange
 }) {
+  const normalizedSearch = chuanHoaTimKiem(searchQuery);
+  const myHandleLower = (userProfile?.handle || "").toLowerCase();
+
+  const matchedFriends = normalizedSearch
+    ? allUsers.filter(user => {
+        const nameNorm = chuanHoaTimKiem(user.name);
+        const handleNorm = chuanHoaTimKiem(user.handle);
+        const roleNorm = chuanHoaTimKiem(user.role);
+        return (
+          nameNorm.includes(normalizedSearch) ||
+          handleNorm.includes(normalizedSearch) ||
+          roleNorm.includes(normalizedSearch)
+        );
+      })
+    : allUsers
+        .filter(user => (user.handle || "").toLowerCase() !== myHandleLower)
+        .slice(0, 5);
+
+  function handleSearchKeyDown(e) {
+    if (e.key !== "Enter" || !normalizedSearch || matchedFriends.length === 0) {
+      return;
+    }
+    const exactMatch =
+      matchedFriends.find(
+        u => chuanHoaTimKiem(u.handle) === normalizedSearch
+      ) || matchedFriends[0];
+    if (exactMatch && onOpenUserProfile) {
+      e.preventDefault();
+      onOpenUserProfile(exactMatch.name);
+    }
+  }
   return (
     <header className="ig-feed-header">
       {/* Instagram Stories Row */}
@@ -113,22 +168,82 @@ function Header({
         })}
       </div>
 
-      {/* Slim Feed Controls Bar */}
+      {/* Slim Feed Controls Bar + Bài 2 (Ẩn/hiện Form đăng bài bằng ? :) */}
       <div className="ig-control-bar glass-card">
         <div className="ig-control-info">
           <div className="ig-control-title">
-            <h1>Bảng tin ({posts.length} bài viết)</h1>
+            <h1>Bảng tin ({totalCount} bài viết)</h1>
             <span className="spring-pill">🌸 {studentInfo.greeting}</span>
           </div>
           <p>
-            {userProfile?.fullName || studentInfo.fullName} -{" "}
-            {userProfile?.studentId || studentInfo.studentId}
+            {userProfile?.fullName || studentInfo.fullName}
+            {userProfile?.studentId ? ` - ${userProfile.studentId}` : ""}
           </p>
         </div>
 
-        <button type="button" className="btn-tet" onClick={onToggleFeed}>
-          {showFeed ? "Ẩn bảng tin" : "Hiện bảng tin"}
-        </button>
+        <div className="ig-control-actions">
+          <button
+            type="button"
+            className="btn-tet"
+            onClick={onToggleCreateForm}
+          >
+            {showCreateForm ? "Đóng biểu mẫu" : "Tạo bài viết"}
+          </button>
+          <button
+            type="button"
+            className="profile-secondary-btn"
+            onClick={onToggleFeed}
+          >
+            {showFeed ? "Ẩn bảng tin" : "Hiện bảng tin"}
+          </button>
+        </div>
+      </div>
+
+      {/* Bài 4 (Lọc chủ đề) + Bài 5C (Chỉ xem bài đã thích) + Bài tập nâng cao (Đếm X/Y & Xóa bộ lọc) */}
+      <div className="ig-topic-filter-bar glass-card">
+        <div className="topic-filter-controls">
+          <div className="topic-select-group">
+            <label htmlFor="topic-filter" className="topic-filter-label">
+              Chủ đề:
+            </label>
+            <select
+              id="topic-filter"
+              className="topic-filter-select"
+              value={selectedTopic}
+              onChange={e => onTopicChange(e.target.value)}
+            >
+              {POST_TOPICS.map(topic => (
+                <option key={topic} value={topic}>
+                  {topic}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <label className="liked-only-toggle">
+            <input
+              type="checkbox"
+              checked={likedOnly}
+              onChange={e => onLikedOnlyChange(e.target.checked)}
+            />
+            <span>Chỉ xem bài đã thích</span>
+          </label>
+        </div>
+
+        <div className="topic-filter-summary">
+          <span className="feed-showing-count">
+            Đang hiển thị <strong>{visibleCount}/{totalCount}</strong> bài viết
+          </span>
+          {hasActiveFilters && (
+            <button
+              type="button"
+              className="pill-btn pill-clear"
+              onClick={onResetFilters}
+            >
+              ✕ Xóa bộ lọc
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Filter Pills + Optional Search */}
@@ -174,14 +289,105 @@ function Header({
         </div>
 
         {showSearch && (
-          <input
-            type="text"
-            className="ig-search-input"
-            placeholder="Tìm theo tên, hashtag hoặc nội dung bài viết..."
-            value={searchQuery}
-            onChange={e => onSearchChange(e.target.value)}
-            autoFocus
-          />
+          <div className="ig-friend-search-panel glass-card">
+            <div className="ig-search-input-wrap">
+              <span className="ig-search-prefix" aria-hidden="true">🔍</span>
+              <input
+                type="text"
+                className="ig-search-input ig-search-input-with-icon"
+                placeholder="Tìm bạn bè (@username, tên) hoặc bài viết, #hashtag..."
+                value={searchQuery}
+                onChange={e => onSearchChange(e.target.value)}
+                onKeyDown={handleSearchKeyDown}
+                autoFocus
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  className="ig-search-clear-btn"
+                  onClick={() => onSearchChange("")}
+                  aria-label="Xóa từ khóa tìm kiếm"
+                >
+                  ✕
+                </button>
+              )}
+            </div>
+
+            <div className="ig-search-users-section">
+              <div className="ig-search-users-head">
+                <strong>
+                  {normalizedSearch
+                    ? `👥 Tài khoản khớp (${matchedFriends.length})`
+                    : "✨ Gợi ý tìm bạn bè"}
+                </strong>
+                <span>Bấm vào tài khoản (hoặc Enter) để mở trang cá nhân</span>
+              </div>
+
+              {matchedFriends.length === 0 ? (
+                <p className="ig-search-users-empty">
+                  Không tìm thấy người dùng nào khớp với “{searchQuery.trim()}”.
+                </p>
+              ) : (
+                <ul className="ig-search-users-list">
+                  {matchedFriends.map(user => {
+                    const isMe = (user.handle || "").toLowerCase() === myHandleLower;
+                    const isFollowing = followedAuthors.includes(user.name);
+                    return (
+                      <li key={user.handle || user.id} className="ig-search-user-row">
+                        <button
+                          type="button"
+                          className="ig-search-user-main"
+                          onClick={() => onOpenUserProfile?.(user.name)}
+                        >
+                          <UserAvatar
+                            src={user.avatarImage}
+                            name={user.name}
+                            color={user.avatarColor || "#b91c1c"}
+                            className="ig-suggest-avatar"
+                          />
+                          <div className="ig-suggest-meta">
+                            <strong>
+                              {user.name}
+                              {isMe ? " (Bạn)" : ""}
+                            </strong>
+                            <span>
+                              @{user.handle}
+                              {user.role ? ` • ${user.role}` : ""}
+                            </span>
+                          </div>
+                        </button>
+
+                        <div className="ig-search-user-actions">
+                          {!isMe && onToggleFollow && (
+                            <button
+                              type="button"
+                              className={`ig-follow-btn ${isFollowing ? "following" : ""}`}
+                              onClick={() =>
+                                onToggleFollow({
+                                  author: user.name,
+                                  handle: user.handle
+                                })
+                              }
+                            >
+                              {isFollowing ? "Đang theo dõi" : "Theo dõi"}
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            className="ig-search-open-profile-btn"
+                            onClick={() => onOpenUserProfile?.(user.name)}
+                            title={`Mở trang cá nhân ${user.name}`}
+                          >
+                            Xem trang ›
+                          </button>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+          </div>
         )}
       </div>
     </header>

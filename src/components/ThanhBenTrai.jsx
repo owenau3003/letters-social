@@ -13,7 +13,7 @@ function SidebarLeft({
   onToggleSearch,
   showCreateForm,
   onOpenCreate,
-  postCount,
+  unseenPostCount,
   memberCount,
   unreadNotifications,
   darkMode,
@@ -50,7 +50,11 @@ function SidebarLeft({
           >
             <span className="ig-menu-icon" aria-hidden="true">🏠</span>
             <span className="ig-menu-label">Trang chủ</span>
-            <span className="ig-menu-badge">{postCount}</span>
+            {unseenPostCount > 0 && (
+              <span className="ig-menu-badge ig-notif-badge">
+                {unseenPostCount}
+              </span>
+            )}
           </button>
 
           <button

@@ -3,7 +3,9 @@ import AnhDaiDien from "./AnhDaiDien";
 import {
   dangKyBangJson,
   dangNhapBangJson,
+  datLaiMatKhauQuenBangJson,
   taoChuoiJsonAnToan,
+  xacMinhQuenMatKhauBangJson,
   xuatFileTaiKhoanJson
 } from "../utils/quanLyTaiKhoanJson";
 
@@ -21,15 +23,17 @@ function taoGoiYHandle(name) {
 
 function TrangDangNhapDangKy({
   accounts,
+  initialMode = "login",
   darkMode,
   onToggleDarkMode,
   onLoginSuccess,
   onRegisterSuccess,
+  onResetPasswordSuccess,
   onImportJsonText
 }) {
-  const [mode, setMode] = useState("login"); // "login" | "register"
-  const [identifier, setIdentifier] = useState("aulethanhtai");
-  const [loginPassword, setLoginPassword] = useState("123456");
+  const [mode, setMode] = useState(initialMode); // "login" | "register" | "forgot"
+  const [identifier, setIdentifier] = useState("");
+  const [loginPassword, setLoginPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
 
   const [fullName, setFullName] = useState("");
@@ -40,12 +44,75 @@ function TrangDangNhapDangKy({
   const [regPassword, setRegPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
 
+  // Quên mật khẩu (2 bước: xác minh handle+email -> nhập OTP & mật khẩu mới)
+  const [forgotStep, setForgotStep] = useState(1);
+  const [forgotHandle, setForgotHandle] = useState("");
+  const [forgotEmail, setForgotEmail] = useState("");
+  const [verifiedAccount, setVerifiedAccount] = useState(null);
+  const [generatedOtp, setGeneratedOtp] = useState("");
+  const [otpInput, setOtpInput] = useState("");
+  const [resetNewPass, setResetNewPass] = useState("");
+  const [resetConfirmPass, setResetConfirmPass] = useState("");
+
   const [error, setError] = useState("");
   const [infoMsg, setInfoMsg] = useState("");
   const [showJsonPreview, setShowJsonPreview] = useState(false);
   const importInputRef = useRef(null);
 
-  const quickAccounts = accounts.slice(0, 4);
+  function resetForgotState() {
+    setForgotStep(1);
+    setForgotHandle("");
+    setForgotEmail("");
+    setVerifiedAccount(null);
+    setGeneratedOtp("");
+    setOtpInput("");
+    setResetNewPass("");
+    setResetConfirmPass("");
+  }
+
+  function handleForgotVerifySubmit(e) {
+    e.preventDefault();
+    setError("");
+    setInfoMsg("");
+    const res = xacMinhQuenMatKhauBangJson(accounts, forgotHandle, forgotEmail);
+    if (!res.ok) {
+      setError(res.error);
+      return;
+    }
+    const otp = String(Math.floor(100000 + Math.random() * 900000));
+    setVerifiedAccount(res.account);
+    setGeneratedOtp(otp);
+    setOtpInput("");
+    setResetNewPass("");
+    setResetConfirmPass("");
+    setForgotStep(2);
+  }
+
+  function handleForgotResetSubmit(e) {
+    e.preventDefault();
+    setError("");
+    setInfoMsg("");
+    if (otpInput.trim() !== generatedOtp) {
+      setError("Mã xác nhận 6 số chưa chính xác. Vui lòng kiểm tra lại.");
+      return;
+    }
+    const res = datLaiMatKhauQuenBangJson(accounts, verifiedAccount?.handle, {
+      newPassword: resetNewPass,
+      confirmPassword: resetConfirmPass
+    });
+    if (!res.ok) {
+      setError(res.error);
+      return;
+    }
+    onResetPasswordSuccess?.(res.nextAccounts, verifiedAccount.handle);
+    setIdentifier(verifiedAccount.handle);
+    setLoginPassword("");
+    resetForgotState();
+    setMode("login");
+    setInfoMsg(
+      `✅ Đặt lại mật khẩu thành công cho @${verifiedAccount.handle}! Hãy đăng nhập bằng mật khẩu mới.`
+    );
+  }
 
   function handleLoginSubmit(e) {
     e.preventDefault();
@@ -76,14 +143,6 @@ function TrangDangNhapDangKy({
       return;
     }
     onRegisterSuccess(result.account, result.nextAccounts);
-  }
-
-  function handleQuickFill(acc) {
-    setMode("login");
-    setIdentifier(acc.handle);
-    setLoginPassword(acc.password || "123456");
-    setError("");
-    setInfoMsg(`Đã điền sẵn tài khoản @${acc.handle} (mật khẩu: ${acc.password || "123456"}).`);
   }
 
   function handleJsonFileImport(e) {
@@ -168,6 +227,7 @@ function TrangDangNhapDangKy({
                 className={`auth-tab-btn ${mode === "login" ? "active" : ""}`}
                 onClick={() => {
                   setMode("login");
+                  resetForgotState();
                   setError("");
                   setInfoMsg("");
                 }}
@@ -181,6 +241,7 @@ function TrangDangNhapDangKy({
                 className={`auth-tab-btn ${mode === "register" ? "active" : ""}`}
                 onClick={() => {
                   setMode("register");
+                  resetForgotState();
                   setError("");
                   setInfoMsg("");
                 }}
@@ -223,7 +284,23 @@ function TrangDangNhapDangKy({
               </label>
 
               <label className="composer-field">
-                <span className="composer-label">Mật khẩu</span>
+                <div className="auth-label-row">
+                  <span className="composer-label">Mật khẩu</span>
+                  <button
+                    type="button"
+                    className="auth-forgot-link"
+                    onClick={() => {
+                      resetForgotState();
+                      setForgotHandle(identifier.includes("@") ? "" : identifier.trim());
+                      setForgotEmail(identifier.includes("@") ? identifier.trim() : "");
+                      setError("");
+                      setInfoMsg("");
+                      setMode("forgot");
+                    }}
+                  >
+                    Quên mật khẩu?
+                  </button>
+                </div>
                 <div className="auth-password-wrap">
                   <input
                     type={showPassword ? "text" : "password"}
@@ -263,35 +340,166 @@ function TrangDangNhapDangKy({
                 🚀 Đăng nhập ngay
               </button>
 
-              {/* Quick Demo Account Selector */}
-              <div className="auth-quick-box">
-                <span className="auth-quick-label">
-                  ⚡ Điền nhanh tài khoản mẫu (mật khẩu mặc định: <code>123456</code>):
-                </span>
-                <div className="auth-quick-chips">
-                  {quickAccounts.map(acc => (
-                    <button
-                      key={acc.handle}
-                      type="button"
-                      className={`auth-quick-chip ${
-                        identifier.toLowerCase() === acc.handle.toLowerCase()
-                          ? "active"
-                          : ""
-                      }`}
-                      onClick={() => handleQuickFill(acc)}
-                    >
-                      <AnhDaiDien
-                        src={acc.avatarImage}
-                        name={acc.fullName}
-                        color={acc.avatarColor}
-                        className="cf-avatar"
-                      />
-                      <span>@{acc.handle}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
+              <p className="auth-privacy-note">
+                🔒 Mỗi thành viên có tài khoản & mật khẩu riêng biệt. Bạn có thể đổi mật khẩu bất kỳ lúc nào trong mục <strong>⚙️ Cài đặt</strong> sau khi đăng nhập.
+              </p>
             </form>
+          ) : mode === "forgot" ? (
+            forgotStep === 1 ? (
+              <form className="auth-form" onSubmit={handleForgotVerifySubmit} noValidate>
+                <div className="auth-heading">
+                  <h2>🔑 Quên mật khẩu</h2>
+                  <p>Nhập tên đăng nhập và email đã đăng ký để xác minh tài khoản</p>
+                </div>
+
+                <label className="composer-field">
+                  <span className="composer-label">Tên đăng nhập (@handle) *</span>
+                  <input
+                    type="text"
+                    className="composer-input"
+                    placeholder="VD: aulethanhtai hoặc minhanh.dev"
+                    value={forgotHandle}
+                    onChange={e => {
+                      setForgotHandle(e.target.value);
+                      if (error) setError("");
+                    }}
+                    autoComplete="username"
+                  />
+                </label>
+
+                <label className="composer-field">
+                  <span className="composer-label">Email đã đăng ký *</span>
+                  <input
+                    type="email"
+                    className="composer-input"
+                    placeholder="VD: tai.501250083@letters.edu.vn"
+                    value={forgotEmail}
+                    onChange={e => {
+                      setForgotEmail(e.target.value);
+                      if (error) setError("");
+                    }}
+                    autoComplete="email"
+                  />
+                </label>
+
+                {error && (
+                  <p className="composer-error" role="alert">
+                    ⚠️ {error}
+                  </p>
+                )}
+
+                <button type="submit" className="btn-tet auth-submit-btn">
+                  🔎 Xác minh & Nhận mã khôi phục
+                </button>
+
+                <button
+                  type="button"
+                  className="auth-back-link"
+                  onClick={() => {
+                    resetForgotState();
+                    setError("");
+                    setMode("login");
+                  }}
+                >
+                  ← Quay lại đăng nhập
+                </button>
+              </form>
+            ) : (
+              <form className="auth-form" onSubmit={handleForgotResetSubmit} noValidate>
+                <div className="auth-heading">
+                  <h2>🔓 Đặt lại mật khẩu mới</h2>
+                  <p>
+                    Tài khoản đã xác minh: <strong>{verifiedAccount?.fullName}</strong> (@{verifiedAccount?.handle})
+                  </p>
+                </div>
+
+                <div className="auth-otp-box" role="status">
+                  <span>
+                    📧 Mã xác nhận mô phỏng gửi tới <strong>{verifiedAccount?.email}</strong>:
+                  </span>
+                  <strong className="auth-otp-code">{generatedOtp}</strong>
+                </div>
+
+                <label className="composer-field">
+                  <span className="composer-label">Nhập mã xác nhận 6 số *</span>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    className="composer-input"
+                    placeholder="Nhập 6 chữ số ở trên..."
+                    value={otpInput}
+                    onChange={e => {
+                      setOtpInput(e.target.value.replace(/\D/g, "").slice(0, 6));
+                      if (error) setError("");
+                    }}
+                    maxLength={6}
+                  />
+                </label>
+
+                <div className="composer-row-2">
+                  <label className="composer-field">
+                    <span className="composer-label">Mật khẩu mới * (≥ 6 ký tự)</span>
+                    <input
+                      type={showPassword ? "text" : "password"}
+                      className="composer-input"
+                      placeholder="Nhập mật khẩu mới"
+                      value={resetNewPass}
+                      onChange={e => {
+                        setResetNewPass(e.target.value);
+                        if (error) setError("");
+                      }}
+                      autoComplete="new-password"
+                    />
+                  </label>
+
+                  <label className="composer-field">
+                    <span className="composer-label">Xác nhận mật khẩu *</span>
+                    <input
+                      type={showPassword ? "text" : "password"}
+                      className="composer-input"
+                      placeholder="Nhập lại mật khẩu mới"
+                      value={resetConfirmPass}
+                      onChange={e => {
+                        setResetConfirmPass(e.target.value);
+                        if (error) setError("");
+                      }}
+                      autoComplete="new-password"
+                    />
+                  </label>
+                </div>
+
+                <label className="auth-show-pass-row">
+                  <input
+                    type="checkbox"
+                    checked={showPassword}
+                    onChange={() => setShowPassword(prev => !prev)}
+                  />
+                  <span>Hiển thị mật khẩu</span>
+                </label>
+
+                {error && (
+                  <p className="composer-error" role="alert">
+                    ⚠️ {error}
+                  </p>
+                )}
+
+                <button type="submit" className="btn-tet auth-submit-btn">
+                  💾 Lưu mật khẩu mới
+                </button>
+
+                <button
+                  type="button"
+                  className="auth-back-link"
+                  onClick={() => {
+                    resetForgotState();
+                    setError("");
+                    setMode("login");
+                  }}
+                >
+                  ← Quay lại đăng nhập
+                </button>
+              </form>
+            )
           ) : (
             <form className="auth-form" onSubmit={handleRegisterSubmit} noValidate>
               <div className="auth-heading">

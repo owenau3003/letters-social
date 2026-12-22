@@ -64,6 +64,7 @@ function CreatePostForm({
 }) {
   const activeProfile = userProfile || studentInfo;
   const [author, setAuthor] = useState(activeProfile.fullName);
+  const [topic, setTopic] = useState("Chia sẻ");
   const [content, setContent] = useState("");
   const [hashtag, setHashtag] = useState("#LettersSocial #Tet2027");
   const [postType, setPostType] = useState("quote"); // "quote" | "image"
@@ -160,6 +161,7 @@ function CreatePostForm({
   }
 
   function resetForm() {
+    setTopic("Chia sẻ");
     setContent("");
     setHashtag("#LettersSocial #Tet2027");
     setPostType("quote");
@@ -236,6 +238,7 @@ function CreatePostForm({
 
     onCreatePost({
       author: trimmedAuthor,
+      topic,
       handle: isDefaultStudent ? activeProfile.handle : toHandle(trimmedAuthor),
       shortName: isDefaultStudent ? activeProfile.shortName : toShortName(trimmedAuthor),
       time,
@@ -385,7 +388,7 @@ function CreatePostForm({
       </div>
 
       <form className="composer-form" onSubmit={handleSubmit} noValidate>
-        <div className="composer-row-2">
+        <div className="composer-row-3">
           <label className="composer-field">
             <span className="composer-label">Người đăng</span>
             <input
@@ -396,6 +399,19 @@ function CreatePostForm({
               placeholder={activeProfile.fullName}
               maxLength={60}
             />
+          </label>
+
+          <label className="composer-field">
+            <span className="composer-label">Chủ đề</span>
+            <select
+              className="composer-input"
+              value={topic}
+              onChange={e => setTopic(e.target.value)}
+            >
+              <option value="Học tập">Học tập</option>
+              <option value="Công nghệ">Công nghệ</option>
+              <option value="Chia sẻ">Chia sẻ</option>
+            </select>
           </label>
 
           <label className="composer-field">
@@ -695,11 +711,7 @@ function CreatePostForm({
             >
               Làm mới
             </button>
-            <button
-              type="submit"
-              className="btn-tet"
-              disabled={!content.trim()}
-            >
+            <button type="submit" className="btn-tet">
               🚀 Đăng bài
             </button>
           </div>

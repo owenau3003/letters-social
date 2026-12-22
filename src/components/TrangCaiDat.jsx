@@ -23,14 +23,42 @@ function SettingsView({
   onUnhidePost,
   onOpenAccountSwitcher,
   onOpenEditProfile,
+  onChangePassword,
   onImportJsonText,
   onLogout,
   onResetDemo
 }) {
   const [showJsonData, setShowJsonData] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassFields, setShowPassFields] = useState(false);
+  const [passError, setPassError] = useState("");
+  const [passSuccess, setPassSuccess] = useState("");
   const jsonFileRef = useRef(null);
   const archivedPosts = posts.filter(p => p.archived);
   const hiddenPosts = posts.filter(p => hiddenPostIds.includes(p.id));
+
+  function handlePasswordSubmit(e) {
+    e.preventDefault();
+    setPassError("");
+    setPassSuccess("");
+    const result = onChangePassword?.({
+      currentPassword,
+      newPassword,
+      confirmPassword
+    });
+    if (result && !result.ok) {
+      setPassError(result.error);
+      return;
+    }
+    setCurrentPassword("");
+    setNewPassword("");
+    setConfirmPassword("");
+    setPassSuccess(
+      `✅ Đã đổi mật khẩu cho @${userProfile.handle} và lưu vào taiKhoan.json!`
+    );
+  }
 
   function handleJsonImport(e) {
     const file = e.target.files?.[0];
@@ -129,6 +157,94 @@ function SettingsView({
             onChange={onToggleAutoReply}
           />
         </label>
+      </div>
+
+      {/* Change Password */}
+      <div className="settings-block">
+        <div className="settings-block-head">
+          <h2>🔑 Bảo mật & Đổi mật khẩu</h2>
+          <span>
+            Thay đổi mật khẩu đăng nhập cho tài khoản <strong>@{userProfile.handle}</strong> (tự động cập nhật vào <code>src/data/taiKhoan.json</code>).
+          </span>
+        </div>
+
+        <form className="settings-password-form" onSubmit={handlePasswordSubmit} noValidate>
+          <label className="composer-field">
+            <span className="composer-label">Mật khẩu hiện tại *</span>
+            <input
+              type={showPassFields ? "text" : "password"}
+              className="composer-input"
+              placeholder="Nhập mật khẩu hiện tại..."
+              value={currentPassword}
+              onChange={e => {
+                setCurrentPassword(e.target.value);
+                if (passError) setPassError("");
+                if (passSuccess) setPassSuccess("");
+              }}
+              autoComplete="current-password"
+            />
+          </label>
+
+          <div className="settings-pass-grid">
+            <label className="composer-field">
+              <span className="composer-label">Mật khẩu mới * (≥ 6 ký tự)</span>
+              <input
+                type={showPassFields ? "text" : "password"}
+                className="composer-input"
+                placeholder="Nhập mật khẩu mới..."
+                value={newPassword}
+                onChange={e => {
+                  setNewPassword(e.target.value);
+                  if (passError) setPassError("");
+                  if (passSuccess) setPassSuccess("");
+                }}
+                autoComplete="new-password"
+              />
+            </label>
+
+            <label className="composer-field">
+              <span className="composer-label">Xác nhận mật khẩu mới *</span>
+              <input
+                type={showPassFields ? "text" : "password"}
+                className="composer-input"
+                placeholder="Nhập lại mật khẩu mới..."
+                value={confirmPassword}
+                onChange={e => {
+                  setConfirmPassword(e.target.value);
+                  if (passError) setPassError("");
+                  if (passSuccess) setPassSuccess("");
+                }}
+                autoComplete="new-password"
+              />
+            </label>
+          </div>
+
+          <label className="auth-show-pass-row">
+            <input
+              type="checkbox"
+              checked={showPassFields}
+              onChange={() => setShowPassFields(prev => !prev)}
+            />
+            <span>Hiển thị mật khẩu</span>
+          </label>
+
+          {passError && (
+            <p className="composer-error" role="alert">
+              ⚠️ {passError}
+            </p>
+          )}
+          {passSuccess && (
+            <p className="settings-pass-success" role="status">
+              {passSuccess}
+            </p>
+          )}
+
+          <div>
+            <button type="submit" className="btn-tet btn-tet-sm">
+              💾 Cập nhật mật khẩu
+            </button>
+          </div>
+        </form>
       </div>
 
       {/* JSON Accounts Database Manager */}
