@@ -7208,6 +7208,222 @@ body {
   color: #fde68a;
 }
 
+/* ==========================================
+   BUỔI 8: REST API STATUS & SOURCE COUNTS
+   ========================================== */
+.api-status-banner {
+  padding: 10px 15px;
+  border-radius: 14px;
+  font-size: 13px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.api-status-banner.api-loading {
+  border-color: rgba(217, 119, 6, 0.45);
+  background: rgba(254, 243, 199, 0.85);
+  color: #92400e;
+}
+
+.api-status-banner.api-error {
+  border-color: rgba(220, 38, 38, 0.45);
+  background: rgba(254, 226, 226, 0.9);
+  color: #991b1b;
+}
+
+.composer-sending-banner {
+  margin: 0;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: rgba(254, 243, 199, 0.78);
+  border: 1px solid rgba(217, 119, 6, 0.4);
+  color: #92400e;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.source-count-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.source-count-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  border: 1px solid var(--tet-border);
+}
+
+.source-count-chip.local {
+  background: rgba(254, 243, 199, 0.65);
+  color: #92400e;
+}
+
+.source-count-chip.api {
+  background: rgba(219, 234, 254, 0.72);
+  border-color: rgba(37, 99, 235, 0.28);
+  color: #1e40af;
+}
+
+.source-count-chip.api-empty {
+  background: rgba(243, 244, 246, 0.72);
+  color: var(--tet-muted);
+}
+
+:root[data-theme="dark"] .api-status-banner.api-loading,
+:root[data-theme="dark"] .composer-sending-banner {
+  background: rgba(146, 64, 14, 0.35);
+  color: #fde68a;
+}
+
+:root[data-theme="dark"] .api-status-banner.api-error {
+  background: rgba(153, 27, 27, 0.42);
+  color: #fecaca;
+}
+
+:root[data-theme="dark"] .source-count-chip.local {
+  background: rgba(180, 83, 9, 0.35);
+  color: #fde68a;
+}
+
+:root[data-theme="dark"] .source-count-chip.api {
+  background: rgba(30, 64, 175, 0.35);
+  border-color: rgba(96, 165, 250, 0.35);
+  color: #bfdbfe;
+}
+
+:root[data-theme="dark"] .source-count-chip.api-empty {
+  background: rgba(55, 65, 81, 0.45);
+  color: #d1d5db;
+}
+
+/* ==========================================
+   BUỔI 9: MAPBOX MAP PANEL & POST LOCATION
+   ========================================== */
+.map-panel {
+  background: rgba(255, 253, 248, 0.96);
+  padding: 18px;
+  border-radius: 16px;
+  margin: 4px 0;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.07);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.map-panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.map-panel-head h2 {
+  margin: 0;
+  font-size: 16px;
+  color: var(--tet-red-deep);
+}
+
+.map-panel-head p {
+  margin: 3px 0 0;
+  font-size: 12.5px;
+  color: var(--tet-muted);
+}
+
+.map-container {
+  width: 100%;
+  height: 360px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--tet-border);
+}
+
+.map-location-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.map-coords-text {
+  margin: 0;
+  font-size: 13px;
+  color: var(--tet-ink);
+}
+
+.map-token-alert {
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: rgba(254, 226, 226, 0.85);
+  border: 1px solid rgba(220, 38, 38, 0.4);
+  color: #991b1b;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.map-token-alert p {
+  margin: 6px 0 0;
+}
+
+.composer-location-chip {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(219, 234, 254, 0.65);
+  border: 1px solid rgba(37, 99, 235, 0.3);
+  color: #1e3a8a;
+  font-size: 12.5px;
+}
+
+.post-location-badge {
+  margin: 6px 0 2px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(219, 234, 254, 0.65);
+  border: 1px solid rgba(37, 99, 235, 0.25);
+  color: #1e40af;
+  font-size: 12px;
+}
+
+:root[data-theme="dark"] .map-panel {
+  background: rgba(38, 18, 16, 0.94);
+}
+
+:root[data-theme="dark"] .map-token-alert {
+  background: rgba(153, 27, 27, 0.42);
+  color: #fecaca;
+}
+
+:root[data-theme="dark"] .composer-location-chip,
+:root[data-theme="dark"] .post-location-badge {
+  background: rgba(30, 64, 175, 0.32);
+  border-color: rgba(96, 165, 250, 0.35);
+  color: #bfdbfe;
+}
+
+@media (max-width: 600px) {
+  .map-container {
+    height: 280px;
+  }
+}
+
 @media (max-width: 767px) {
   .settings-pass-grid {
     grid-template-columns: 1fr;

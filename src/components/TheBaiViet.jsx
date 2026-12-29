@@ -135,8 +135,16 @@ function PostCard({
           </div>
         </button>
 
-        {/* Topic pill + Classic Instagram ••• More Menu */}
+        {/* API badge + Topic pill + Classic Instagram ••• More Menu */}
         <div className="ig-post-header-right" ref={menuRef}>
+          {(post.isApiPost || String(post.id).startsWith("api-")) && (
+            <span
+              className="source-count-chip api"
+              title="Bài viết được tải từ JSONPlaceholder REST API"
+            >
+              🌐 API
+            </span>
+          )}
           {post.topic && (
             <button
               type="button"
@@ -446,6 +454,17 @@ function PostCard({
             </button>
           ))}
         </p>
+
+        {/* Bài tập mở rộng (Buổi 9): Hiển thị khi bài đăng có vị trí đính kèm */}
+        {post.location &&
+          typeof post.location.lat === "number" &&
+          typeof post.location.lng === "number" && (
+            <p className="post-location-badge">
+              📍 <strong>Có vị trí đính kèm</strong> •{" "}
+              {post.location.lat.toFixed(5)}, {post.location.lng.toFixed(5)}
+              {post.location.placeName ? ` (${post.location.placeName})` : ""}
+            </p>
+          )}
 
         {/* Interactive Poll Card */}
         {post.poll && Array.isArray(post.poll.options) && (

@@ -7,6 +7,7 @@ import ExploreView from "./components/TrangKhamPha";
 import FollowListModal from "./components/HopThoaiTheoDoi";
 import Header from "./components/ThanhDauBangTin";
 import LiveModal from "./components/HopThoaiPhatTrucTiep";
+import MapView from "./components/MapView";
 import MembersView from "./components/TrangThanhVien";
 import MessagesView from "./components/TrangTinNhan";
 import NewsFeed from "./components/BangTin";
@@ -36,12 +37,14 @@ import {
   datLaiTuongTacJson,
   docTuongTacCucBo,
   dongBoDocTuongTacTuFileDuAn,
+  ghepCapNhatChoBaiApi,
   ghepDanhSachBaiViet,
   ghepDanhSachThongBao,
   luuTuongTacJson,
   STORAGE_INTERACTIONS_KEY,
   taoGoiTuongTacDeLuu
 } from "./utils/quanLyTuongTacJson";
+import { getPosts, sendPost } from "./services/postService";
 import {
   dmAutoReplies,
   initialCollections,
@@ -174,6 +177,14 @@ function App() {
   const [searchQuery, setSearchQuery] = useState("");
   const [filterMode, setFilterMode] = useState("newest");
   const [showCreateForm, setShowCreateForm] = useState(false);
+  const [showMap, setShowMap] = useState(false);
+  const [selectedLocation, setSelectedLocation] = useState(null);
+  const [attachedPostLocation, setAttachedPostLocation] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [reloadingApi, setReloadingApi] = useState(false);
+  const [error, setError] = useState("");
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState("");
   const [statusMessage, setStatusMessage] = useState("");
   const [notes, setNotes] = useState(initialNotes);
   const [activeStoryIndex, setActiveStoryIndex] = useState(null);
@@ -893,32 +904,74 @@ function App() {
     );
   }
 
-  function handleCreatePost(newPostData) {
-    canPersistInteractionsRef.current = true;
-    const nextId = posts.reduce((max, item) => Math.max(max, item.id), 0) + 1;
-    const newPost = {
-      ...newPostData,
-      id: nextId,
-      likes: 0,
-      likedByHandles: [],
-      liked: false,
-      comments: 0,
-      commentList: [],
-      pinned: false,
-      archived: false,
-      isUserCreated: true
-    };
-    setPosts(prev => [newPost, ...prev]);
-    markAllPostsSeenFor(userProfile.handle, [nextId]);
-    setActiveTab("feed");
-    setShowFeed(true);
-    setShowCreateForm(false);
-    setSelectedAuthor(null);
-    setSelectedTopic("Tất cả");
-    setLikedOnly(false);
-    setSearchQuery("");
-    setFilterMode("newest");
-    setStatusMessage("🎉 Đã đăng bài viết mới lên bảng tin!");
+  async function handleCreatePost(newPostData) {
+    try {
+      setSending(true);
+      setSendError("");
+      await sendPost(newPostData);
+
+      canPersistInteractionsRef.current = true;
+      const nextId = `local-${Date.now()}`;
+      const newPost = {
+        ...newPostData,
+        id: nextId,
+        ...(attachedPostLocation ? { location: attachedPostLocation } : {}),
+        likes: 0,
+        likedByHandles: [],
+        liked: false,
+        comments: 0,
+        commentList: [],
+        pinned: false,
+        archived: false,
+        isUserCreated: true
+      };
+      setPosts(prev => [newPost, ...prev]);
+      setAttachedPostLocation(null);
+      markAllPostsSeenFor(userProfile.handle, [nextId]);
+      setActiveTab("feed");
+      setShowFeed(true);
+      setShowCreateForm(false);
+      setSelectedAuthor(null);
+      setSelectedTopic("Tất cả");
+      setLikedOnly(false);
+      setSearchQuery("");
+      setFilterMode("newest");
+      setStatusMessage("🎉 Đã gửi bài viết lên REST API và đăng lên bảng tin!");
+      return { ok: true };
+    } catch (err) {
+      const msg = err?.message || "Gửi bài viết thất bại";
+      setSendError(msg);
+      return { ok: false, error: msg };
+    } finally {
+      setSending(false);
+    }
+  }
+
+  async function handleReloadApi() {
+    if (loading || reloadingApi) return;
+    try {
+      setReloadingApi(true);
+      setError("");
+      const apiPosts = await getPosts();
+      const latestBundle = docTuongTacCucBo();
+      const patchedApiPosts = ghepCapNhatChoBaiApi(apiPosts, latestBundle);
+      let addedCount = 0;
+      setPosts(current => {
+        const existingIds = new Set(current.map(p => p.id));
+        const freshApiPosts = patchedApiPosts.filter(p => !existingIds.has(p.id));
+        addedCount = freshApiPosts.length;
+        return [...current, ...freshApiPosts];
+      });
+      setStatusMessage(
+        addedCount > 0
+          ? `🌐 Đã tải thêm ${addedCount} bài viết từ REST API!`
+          : `🌐 Đã tải lại ${patchedApiPosts.length} bài viết từ REST API (không trùng lặp)!`
+      );
+    } catch (err) {
+      setError(err?.message || "Không tải được bài viết");
+    } finally {
+      setReloadingApi(false);
+    }
   }
 
   function handleDeletePost(id) {
@@ -1115,7 +1168,18 @@ function App() {
       if (!hasFileContent) return;
 
       skipNextInteractionSaveRef.current = true;
-      setPosts(ghepDanhSachBaiViet(bundle));
+      setPosts(prev => {
+        const localMerged = ghepDanhSachBaiViet(bundle);
+        const currentApiPosts = prev.filter(
+          p => Boolean(p.isApiPost) || String(p.id).startsWith("api-")
+        );
+        const patchedApi = ghepCapNhatChoBaiApi(currentApiPosts, bundle);
+        const localIds = new Set(localMerged.map(p => p.id));
+        return [
+          ...localMerged,
+          ...patchedApi.filter(p => !localIds.has(p.id))
+        ];
+      });
       setNotifications(ghepDanhSachThongBao(bundle));
       setSeenPostIdsByHandle(bundle.seenPostIdsByHandle || {});
     }
@@ -1156,6 +1220,37 @@ function App() {
       window.removeEventListener("focus", onWindowFocus);
       window.removeEventListener("storage", onStorage);
     };
+  }, []);
+
+  // Buổi 8 (Bài 2): Gọi GET REST API khi mount bằng AbortController, giữ nguyên bài mẫu
+  useEffect(() => {
+    const controller = new AbortController();
+    async function loadPostsFromApi() {
+      try {
+        setLoading(true);
+        setError("");
+        const apiPosts = await getPosts(controller.signal);
+        const latestBundle = docTuongTacCucBo();
+        const patchedApiPosts = ghepCapNhatChoBaiApi(apiPosts, latestBundle);
+        setPosts(current => {
+          const existingIds = new Set(current.map(p => p.id));
+          const freshApiPosts = patchedApiPosts.filter(
+            p => !existingIds.has(p.id)
+          );
+          return [...current, ...freshApiPosts];
+        });
+      } catch (err) {
+        if (err.name !== "AbortError") {
+          setError(err.message || "Không tải được bài viết");
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
+    }
+    loadPostsFromApi();
+    return () => controller.abort();
   }, []);
 
   useEffect(() => {
@@ -1248,6 +1343,10 @@ function App() {
 
   const query = searchQuery.trim().toLowerCase();
   const nonArchivedPosts = postsWithUserState.filter(post => !post.archived);
+  const apiPostCount = nonArchivedPosts.filter(
+    post => Boolean(post.isApiPost) || String(post.id).startsWith("api-")
+  ).length;
+  const localPostCount = nonArchivedPosts.length - apiPostCount;
   const filteredPosts = nonArchivedPosts.filter(post => {
     if (hiddenPostIds.includes(post.id)) return false;
     if (selectedTopic !== "Tất cả" && post.topic !== selectedTopic) return false;
@@ -1290,6 +1389,9 @@ function App() {
   const unseenPostCount = useMemo(() => {
     return nonArchivedPosts.filter(post => {
       if (hiddenPostIds.includes(post.id)) return false;
+      if (Boolean(post.isApiPost) || String(post.id).startsWith("api-")) {
+        return false;
+      }
       const isMyPost =
         (post.handle || "").toLowerCase() === myHandleLower ||
         post.author === userProfile.fullName;
@@ -1494,6 +1596,13 @@ function App() {
                 onOpenUserProfile={handleOpenUserProfile}
                 visibleCount={visiblePosts.length}
                 totalCount={nonArchivedPosts.length}
+                apiPostCount={apiPostCount}
+                localPostCount={localPostCount}
+                loadingApi={loading}
+                reloadingApi={reloadingApi}
+                onReloadApi={handleReloadApi}
+                showMap={showMap}
+                onToggleMap={() => setShowMap(v => !v)}
                 stories={stories}
                 viewedStories={viewedStories}
                 closeFriendAuthors={closeFriendAuthors}
@@ -1506,7 +1615,10 @@ function App() {
                 hasActiveFilters={hasActiveFilters}
                 onResetFilters={handleResetFilters}
                 showCreateForm={showCreateForm}
-                onToggleCreateForm={() => setShowCreateForm(v => !v)}
+                onToggleCreateForm={() => {
+                  setSendError("");
+                  setShowCreateForm(v => !v);
+                }}
                 onOpenStory={handleOpenStory}
                 onOpenCreateStory={() => setShowCreateStory(true)}
                 onOpenLive={isOwn => setLiveModalState({ isOwnLive: Boolean(isOwn) })}
@@ -1519,15 +1631,85 @@ function App() {
                 onFilterChange={setFilterMode}
               />
 
-              {/* Bài 2 (Buổi 7): Conditional Rendering biểu mẫu bằng toán tử && */}
+              {/* Bài 2 + Bài 4 + Bài tập mở rộng (Buổi 9): Bản đồ Mapbox & gắn vị trí */}
+              {showMap && (
+                <section className="map-panel glass-card" aria-label="Bản đồ cộng đồng Letters Social">
+                  <div className="map-panel-head">
+                    <div>
+                      <h2>🗺️ Bản đồ cộng đồng Letters Social</h2>
+                      <p>Nhấn vào bản đồ hoặc tìm địa điểm để chọn vị trí check-in</p>
+                    </div>
+                    <button
+                      type="button"
+                      className="composer-collapse-btn"
+                      onClick={() => setShowMap(false)}
+                      aria-label="Đóng bản đồ"
+                    >
+                      ✕
+                    </button>
+                  </div>
+
+                  <MapView onLocationChange={setSelectedLocation} />
+
+                  <div className="map-location-bar">
+                    {selectedLocation ? (
+                      <>
+                        <p className="map-coords-text">
+                          📍 Đã chọn:{" "}
+                          <strong>
+                            {selectedLocation.lat.toFixed(5)},{" "}
+                            {selectedLocation.lng.toFixed(5)}
+                          </strong>
+                          {selectedLocation.placeName
+                            ? ` — ${selectedLocation.placeName}`
+                            : ""}
+                        </p>
+                        <button
+                          type="button"
+                          className="btn-tet btn-tet-sm"
+                          onClick={() => {
+                            setAttachedPostLocation(selectedLocation);
+                            setShowCreateForm(true);
+                            setStatusMessage(
+                              "📍 Đã gắn vị trí đã chọn vào biểu mẫu tạo bài viết!"
+                            );
+                            setTimeout(() => {
+                              composerTextareaRef.current?.scrollIntoView({
+                                behavior: "smooth",
+                                block: "center"
+                              });
+                              composerTextareaRef.current?.focus();
+                            }, 60);
+                          }}
+                        >
+                          📌 Sử dụng vị trí này cho bài đăng
+                        </button>
+                      </>
+                    ) : (
+                      <p className="map-coords-text">
+                        Nhấn vào bản đồ để chọn vị trí.
+                      </p>
+                    )}
+                  </div>
+                </section>
+              )}
+
+              {/* Bài 2 (Buổi 7) + Bài 3 / Nâng cao B (Buổi 8): Biểu mẫu POST API */}
               {showCreateForm && (
                 <CreatePostForm
                   key={userProfile.handle}
                   userProfile={userProfile}
                   isOpen={showCreateForm}
                   onOpen={handleOpenCreate}
-                  onClose={() => setShowCreateForm(false)}
+                  onClose={() => {
+                    setSendError("");
+                    setShowCreateForm(false);
+                  }}
                   onCreatePost={handleCreatePost}
+                  attachedLocation={attachedPostLocation}
+                  onClearLocation={() => setAttachedPostLocation(null)}
+                  sending={sending}
+                  sendError={sendError}
                   textareaRef={composerTextareaRef}
                 />
               )}
@@ -1539,6 +1721,23 @@ function App() {
                 onOpenUserProfile={handleOpenUserProfile}
                 onViewAll={() => handleSelectTab("members")}
               />
+
+              {/* Buổi 8 (Bài 2 + Nâng cao A): Trạng thái Loading / Error của REST API */}
+              {loading && (
+                <div className="api-status-banner api-loading glass-card" role="status">
+                  ⏳ Đang tải bài viết từ API...
+                </div>
+              )}
+              {reloadingApi && (
+                <div className="api-status-banner api-loading glass-card" role="status">
+                  🔄 Đang tải lại bài viết từ REST API...
+                </div>
+              )}
+              {error && (
+                <div className="api-status-banner api-error glass-card" role="alert">
+                  ⚠️ {error}. Đang dùng dữ liệu mẫu.
+                </div>
+              )}
 
               {showFeed ? (
                 <NewsFeed

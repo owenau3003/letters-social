@@ -27,6 +27,13 @@ function Header({
   onOpenUserProfile,
   visibleCount,
   totalCount,
+  apiPostCount = 0,
+  localPostCount = 0,
+  loadingApi = false,
+  reloadingApi = false,
+  onReloadApi,
+  showMap = false,
+  onToggleMap,
   stories,
   viewedStories,
   closeFriendAuthors,
@@ -189,6 +196,26 @@ function Header({
           >
             {showCreateForm ? "Đóng biểu mẫu" : "Tạo bài viết"}
           </button>
+          {onReloadApi && (
+            <button
+              type="button"
+              className="profile-secondary-btn"
+              onClick={onReloadApi}
+              disabled={loadingApi || reloadingApi}
+              title="Tải lại bài viết từ JSONPlaceholder REST API"
+            >
+              {reloadingApi ? "⏳ Đang tải lại..." : "🔄 Tải lại từ API"}
+            </button>
+          )}
+          {onToggleMap && (
+            <button
+              type="button"
+              className="profile-secondary-btn"
+              onClick={onToggleMap}
+            >
+              {showMap ? "🗺️ Ẩn bản đồ" : "🗺️ Hiện bản đồ"}
+            </button>
+          )}
           <button
             type="button"
             className="profile-secondary-btn"
@@ -234,6 +261,25 @@ function Header({
           <span className="feed-showing-count">
             Đang hiển thị <strong>{visibleCount}/{totalCount}</strong> bài viết
           </span>
+          {/* Buổi 8 (Nâng cao C): Hiển thị số bài cục bộ & bài API bằng Conditional Rendering */}
+          <div className="source-count-group">
+            {localPostCount > 0 && (
+              <span className="source-count-chip local">
+                💾 Cục bộ: <strong>{localPostCount}</strong>
+              </span>
+            )}
+            {apiPostCount > 0 ? (
+              <span className="source-count-chip api">
+                🌐 API: <strong>{apiPostCount}</strong>
+              </span>
+            ) : (
+              !loadingApi && (
+                <span className="source-count-chip api-empty">
+                  🌐 API: <strong>0</strong>
+                </span>
+              )
+            )}
+          </div>
           {hasActiveFilters && (
             <button
               type="button"

@@ -60,6 +60,10 @@ function CreatePostForm({
   onOpen,
   onClose,
   onCreatePost,
+  attachedLocation = null,
+  onClearLocation,
+  sending = false,
+  sendError = "",
   textareaRef
 }) {
   const activeProfile = userProfile || studentInfo;
@@ -187,8 +191,9 @@ function CreatePostForm({
     setPollOptions(prev => prev.filter((_, idx) => idx !== index));
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
+    if (sending) return;
     const trimmedContent = content.trim();
     const trimmedAuthor = author.trim() || activeProfile.fullName;
 
@@ -236,7 +241,8 @@ function CreatePostForm({
       hour12: false
     });
 
-    onCreatePost({
+    // Buổi 8 (Bài 3 + Nâng cao B): await POST API và chỉ reset Form khi gửi thành công
+    const result = await onCreatePost({
       author: trimmedAuthor,
       topic,
       handle: isDefaultStudent ? activeProfile.handle : toHandle(trimmedAuthor),
@@ -262,7 +268,9 @@ function CreatePostForm({
           })
     });
 
-    resetForm();
+    if (result?.ok !== false) {
+      resetForm();
+    }
   }
 
   function handleKeyDown(e) {
@@ -692,6 +700,39 @@ function CreatePostForm({
           </div>
         )}
 
+        {attachedLocation && (
+          <div className="composer-location-chip" role="status">
+            <span>
+              📍 Đính kèm vị trí:{" "}
+              <strong>
+                {attachedLocation.lat.toFixed(5)}, {attachedLocation.lng.toFixed(5)}
+              </strong>
+              {attachedLocation.placeName ? ` • ${attachedLocation.placeName}` : ""}
+            </span>
+            {onClearLocation && (
+              <button
+                type="button"
+                className="ig-comment-reply-btn"
+                onClick={onClearLocation}
+              >
+                ✕ Gỡ vị trí
+              </button>
+            )}
+          </div>
+        )}
+
+        {sending && (
+          <p className="composer-sending-banner" role="status">
+            ⏳ Đang gửi bài viết lên REST API...
+          </p>
+        )}
+
+        {sendError && (
+          <p className="composer-error" role="alert">
+            ⚠️ {sendError} (Nội dung biểu mẫu được giữ nguyên để bạn thử lại)
+          </p>
+        )}
+
         {error && (
           <p className="composer-error" role="alert">
             ⚠️ {error}
@@ -707,12 +748,12 @@ function CreatePostForm({
               type="button"
               className="composer-secondary-btn"
               onClick={resetForm}
-              disabled={!content && previewImages.length === 0}
+              disabled={sending || (!content && previewImages.length === 0)}
             >
               Làm mới
             </button>
-            <button type="submit" className="btn-tet">
-              🚀 Đăng bài
+            <button type="submit" className="btn-tet" disabled={sending}>
+              {sending ? "⏳ Đang gửi..." : "🚀 Đăng bài"}
             </button>
           </div>
         </div>

@@ -89,14 +89,31 @@ export function ghepDanhSachBaiViet(bundle) {
     .filter(
       item =>
         item &&
-        typeof item.id === "number" &&
+        (typeof item.id === "number" || typeof item.id === "string") &&
         typeof item.content === "string" &&
         !INITIAL_POST_IDS.has(item.id) &&
+        !String(item.id).startsWith("api-") &&
         !deletedSet.has(item.id)
     )
     .map(ganAnhChoPost);
 
   return [...extraUserPosts, ...mergedInitial];
+}
+
+export function ghepCapNhatChoBaiApi(apiPosts, bundle) {
+  const safe = chuanHoaGoiTuongTac(bundle);
+  return (apiPosts || []).map(base => {
+    const patch = safe.postUpdatesById[String(base.id)];
+    if (!patch || typeof patch !== "object") {
+      return ganAnhChoPost(base);
+    }
+    return ganAnhChoPost({
+      ...base,
+      ...patch,
+      id: base.id,
+      isApiPost: true
+    });
+  });
 }
 
 export function ghepDanhSachThongBao(bundle) {
@@ -143,7 +160,8 @@ export function taoGoiTuongTacDeLuu({
       isOwn: Boolean(c.isOwn)
     }));
 
-    if (INITIAL_POST_IDS.has(post.id)) {
+    const isApiPost = Boolean(post.isApiPost) || String(post.id).startsWith("api-");
+    if (INITIAL_POST_IDS.has(post.id) || isApiPost) {
       postUpdatesById[String(post.id)] = {
         author: post.author,
         handle: post.handle,
