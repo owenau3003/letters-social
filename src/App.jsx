@@ -1,27 +1,29 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Link, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import AccountSwitcherModal from "./components/HopThoaiChuyenTaiKhoan";
-import CreatePostForm from "./components/FormTaoBaiViet";
 import CreateStoryModal from "./components/HopThoaiTaoTin";
 import EditProfileModal from "./components/HopThoaiSuaHoSo";
 import ExploreView from "./components/TrangKhamPha";
 import FollowListModal from "./components/HopThoaiTheoDoi";
-import Header from "./components/ThanhDauBangTin";
 import LiveModal from "./components/HopThoaiPhatTrucTiep";
-import MapView from "./components/MapView";
 import MembersView from "./components/TrangThanhVien";
 import MessagesView from "./components/TrangTinNhan";
-import NewsFeed from "./components/BangTin";
+import Navigation from "./components/Navigation";
 import PostDetailModal from "./components/HopThoaiChiTietBaiViet";
-import ProfileView from "./components/TrangCaNhan";
 import ReelsView from "./components/TrangReels";
 import SettingsView from "./components/TrangCaiDat";
 import SharePostModal from "./components/HopThoaiChiaSeBaiViet";
 import SidebarLeft from "./components/ThanhBenTrai";
 import SidebarRight from "./components/ThanhBenPhai";
 import StoryModal from "./components/HopThoaiXemTin";
-import SuggestedStrip from "./components/DaiGoiYThanhVien";
 import TrangDangNhapDangKy from "./components/TrangDangNhapDangKy";
 import UserAvatar from "./components/AnhDaiDien";
+import AboutPage from "./pages/AboutPage";
+import CreatePostPage from "./pages/CreatePostPage";
+import HelpPage from "./pages/HelpPage";
+import HomePage from "./pages/HomePage";
+import MapPage from "./pages/MapPage";
+import ProfilePage from "./pages/ProfilePage";
 import {
   datLaiTaiKhoanJson,
   docDanhSachTaiKhoan,
@@ -75,6 +77,27 @@ const STORAGE_KEYS = {
   notifications: "letters-social-notifications",
   seenPosts: "letters-social-seen-posts"
 };
+
+const TAB_TO_PATH = {
+  feed: "/",
+  create: "/create",
+  map: "/map",
+  profile: "/profile",
+  about: "/about",
+  help: "/help",
+  explore: "/explore",
+  reels: "/reels",
+  members: "/members",
+  messages: "/messages",
+  notifications: "/notifications",
+  settings: "/settings"
+};
+
+function pathToTab(pathname) {
+  if (!pathname || pathname === "/") return "feed";
+  const seg = pathname.replace(/^\/+/, "").split("/")[0].toLowerCase();
+  return Object.prototype.hasOwnProperty.call(TAB_TO_PATH, seg) ? seg : "notfound";
+}
 
 function loadJson(key, fallback) {
   try {
@@ -161,7 +184,9 @@ function App() {
   const canPersistInteractionsRef = useRef(false);
   const skipNextInteractionSaveRef = useRef(false);
   const [showFeed, setShowFeed] = useState(true);
-  const [activeTab, setActiveTab] = useState("feed"); // "feed" | "explore" | "reels" | "members" | "messages" | "notifications" | "profile" | "settings"
+  const routerLocation = useLocation();
+  const navigate = useNavigate();
+  const activeTab = pathToTab(routerLocation.pathname);
   const [exploreTag, setExploreTag] = useState("");
   const [viewingProfileAuthor, setViewingProfileAuthor] = useState(null);
   const [showEditProfile, setShowEditProfile] = useState(false);
@@ -331,7 +356,7 @@ function App() {
     setSessionHandle(account.handle);
     luuPhienDangNhap(account.handle);
     setViewingProfileAuthor(null);
-    setActiveTab("feed");
+    navigate("/");
     if (activeDmHandle.toLowerCase() === account.handle.toLowerCase()) {
       const nextContact = allAccountsAsMembers.find(
         u => u.handle.toLowerCase() !== account.handle.toLowerCase()
@@ -346,7 +371,7 @@ function App() {
     setSessionHandle(account.handle);
     luuPhienDangNhap(account.handle);
     setViewingProfileAuthor(null);
-    setActiveTab("feed");
+    navigate("/");
     setStatusMessage(`🎉 Đăng ký thành công! Đã lưu @${account.handle} vào dữ liệu JSON.`);
   }
 
@@ -626,7 +651,7 @@ function App() {
 
   function handleClickHashtag(tag) {
     setExploreTag(tag);
-    setActiveTab("explore");
+    navigate("/explore");
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -695,7 +720,7 @@ function App() {
 
   function handleOpenDirectMessage(handle) {
     setActiveDmHandle(handle);
-    setActiveTab("messages");
+    navigate("/messages");
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -709,7 +734,7 @@ function App() {
     } else {
       setViewingProfileAuthor(authorName);
     }
-    setActiveTab("profile");
+    navigate("/profile");
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -928,7 +953,7 @@ function App() {
       setPosts(prev => [newPost, ...prev]);
       setAttachedPostLocation(null);
       markAllPostsSeenFor(userProfile.handle, [nextId]);
-      setActiveTab("feed");
+      navigate("/");
       setShowFeed(true);
       setShowCreateForm(false);
       setSelectedAuthor(null);
@@ -1080,12 +1105,36 @@ function App() {
     setSeenPostIdsByHandle({});
     setIsPrivateAccount(false);
     setDarkMode(false);
-    setActiveTab("feed");
+    navigate("/");
     setStatusMessage("♻️ Đã khôi phục toàn bộ dữ liệu mẫu mặc định!");
   }
 
+  function handleChooseMapLocation(loc) {
+    setSelectedLocation(loc);
+    setAttachedPostLocation(loc);
+  }
+
+  function handleUseLocationForPost(loc, goToCreateRoute = true) {
+    setSelectedLocation(loc);
+    setAttachedPostLocation(loc);
+    setStatusMessage("📍 Đã gắn vị trí đã chọn vào biểu mẫu tạo bài viết!");
+    if (goToCreateRoute) {
+      navigate("/create");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } else {
+      setShowCreateForm(true);
+      setTimeout(() => {
+        composerTextareaRef.current?.scrollIntoView({
+          behavior: "smooth",
+          block: "center"
+        });
+        composerTextareaRef.current?.focus();
+      }, 60);
+    }
+  }
+
   function handleSelectTab(tab) {
-    setActiveTab(tab);
+    navigate(TAB_TO_PATH[tab] || "/");
     if (tab === "feed") {
       markAllPostsSeenFor(userProfile.handle);
       setShowSearch(false);
@@ -1111,20 +1160,14 @@ function App() {
   }
 
   function handleToggleSearch() {
-    setActiveTab("feed");
+    navigate("/");
     setShowSearch(prev => !prev);
   }
 
   function handleOpenCreate() {
-    setActiveTab("feed");
-    setShowCreateForm(true);
-    setTimeout(() => {
-      composerTextareaRef.current?.scrollIntoView({
-        behavior: "smooth",
-        block: "center"
-      });
-      composerTextareaRef.current?.focus();
-    }, 60);
+    setSendError("");
+    navigate("/create");
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   function handleResetFilters() {
@@ -1136,13 +1179,13 @@ function App() {
   }
 
   function handleSelectTopic(topic) {
-    setActiveTab("feed");
+    navigate("/");
     setShowFeed(true);
     setSelectedTopic(topic);
   }
 
   function handleSelectAuthorFromAnywhere(author) {
-    setActiveTab("feed");
+    navigate("/");
     setShowFeed(true);
     setSelectedAuthor(author);
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -1571,182 +1614,76 @@ function App() {
             </div>
           )}
 
-          {activeTab === "feed" && (
-            <>
-              {unseenPostCount > 0 && (
-                <button
-                  type="button"
-                  className="ig-new-posts-pill glass-card"
-                  onClick={() => {
-                    markAllPostsSeenFor(userProfile.handle);
-                    setShowFeed(true);
-                    window.scrollTo({ top: 0, behavior: "smooth" });
-                  }}
-                >
-                  <span>✨ Có {unseenPostCount} bài viết mới chưa xem</span>
-                  <strong>Nhấn để đánh dấu đã xem ✓</strong>
-                </button>
-              )}
+          <Navigation hasSelectedLocation={Boolean(attachedPostLocation)} />
 
-              <Header
-                userProfile={userProfile}
-                allUsers={allAccountsAsMembers}
-                followedAuthors={followedAuthors}
-                onToggleFollow={handleToggleFollow}
-                onOpenUserProfile={handleOpenUserProfile}
-                visibleCount={visiblePosts.length}
-                totalCount={nonArchivedPosts.length}
-                apiPostCount={apiPostCount}
-                localPostCount={localPostCount}
-                loadingApi={loading}
-                reloadingApi={reloadingApi}
-                onReloadApi={handleReloadApi}
-                showMap={showMap}
-                onToggleMap={() => setShowMap(v => !v)}
-                stories={stories}
-                viewedStories={viewedStories}
-                closeFriendAuthors={closeFriendAuthors}
-                selectedAuthor={selectedAuthor}
-                onSelectAuthor={setSelectedAuthor}
-                selectedTopic={selectedTopic}
-                onTopicChange={setSelectedTopic}
-                likedOnly={likedOnly}
-                onLikedOnlyChange={setLikedOnly}
-                hasActiveFilters={hasActiveFilters}
-                onResetFilters={handleResetFilters}
-                showCreateForm={showCreateForm}
-                onToggleCreateForm={() => {
-                  setSendError("");
-                  setShowCreateForm(v => !v);
-                }}
-                onOpenStory={handleOpenStory}
-                onOpenCreateStory={() => setShowCreateStory(true)}
-                onOpenLive={isOwn => setLiveModalState({ isOwnLive: Boolean(isOwn) })}
-                showFeed={showFeed}
-                onToggleFeed={() => setShowFeed(prev => !prev)}
-                showSearch={showSearch}
-                searchQuery={searchQuery}
-                onSearchChange={setSearchQuery}
-                filterMode={filterMode}
-                onFilterChange={setFilterMode}
-              />
-
-              {/* Bài 2 + Bài 4 + Bài tập mở rộng (Buổi 9): Bản đồ Mapbox & gắn vị trí */}
-              {showMap && (
-                <section className="map-panel glass-card" aria-label="Bản đồ cộng đồng Letters Social">
-                  <div className="map-panel-head">
-                    <div>
-                      <h2>🗺️ Bản đồ cộng đồng Letters Social</h2>
-                      <p>Nhấn vào bản đồ hoặc tìm địa điểm để chọn vị trí check-in</p>
-                    </div>
-                    <button
-                      type="button"
-                      className="composer-collapse-btn"
-                      onClick={() => setShowMap(false)}
-                      aria-label="Đóng bản đồ"
-                    >
-                      ✕
-                    </button>
-                  </div>
-
-                  <MapView onLocationChange={setSelectedLocation} />
-
-                  <div className="map-location-bar">
-                    {selectedLocation ? (
-                      <>
-                        <p className="map-coords-text">
-                          📍 Đã chọn:{" "}
-                          <strong>
-                            {selectedLocation.lat.toFixed(5)},{" "}
-                            {selectedLocation.lng.toFixed(5)}
-                          </strong>
-                          {selectedLocation.placeName
-                            ? ` — ${selectedLocation.placeName}`
-                            : ""}
-                        </p>
-                        <button
-                          type="button"
-                          className="btn-tet btn-tet-sm"
-                          onClick={() => {
-                            setAttachedPostLocation(selectedLocation);
-                            setShowCreateForm(true);
-                            setStatusMessage(
-                              "📍 Đã gắn vị trí đã chọn vào biểu mẫu tạo bài viết!"
-                            );
-                            setTimeout(() => {
-                              composerTextareaRef.current?.scrollIntoView({
-                                behavior: "smooth",
-                                block: "center"
-                              });
-                              composerTextareaRef.current?.focus();
-                            }, 60);
-                          }}
-                        >
-                          📌 Sử dụng vị trí này cho bài đăng
-                        </button>
-                      </>
-                    ) : (
-                      <p className="map-coords-text">
-                        Nhấn vào bản đồ để chọn vị trí.
-                      </p>
-                    )}
-                  </div>
-                </section>
-              )}
-
-              {/* Bài 2 (Buổi 7) + Bài 3 / Nâng cao B (Buổi 8): Biểu mẫu POST API */}
-              {showCreateForm && (
-                <CreatePostForm
-                  key={userProfile.handle}
+          <Routes>
+            <Route
+              path="/"
+              element={
+                <HomePage
                   userProfile={userProfile}
-                  isOpen={showCreateForm}
-                  onOpen={handleOpenCreate}
-                  onClose={() => {
+                  allAccountsAsMembers={allAccountsAsMembers}
+                  allMembers={allMembers}
+                  followedAuthors={followedAuthors}
+                  visiblePosts={visiblePosts}
+                  totalCount={nonArchivedPosts.length}
+                  apiPostCount={apiPostCount}
+                  localPostCount={localPostCount}
+                  unseenPostCount={unseenPostCount}
+                  stories={stories}
+                  viewedStories={viewedStories}
+                  closeFriendAuthors={closeFriendAuthors}
+                  selectedAuthor={selectedAuthor}
+                  onSelectAuthor={setSelectedAuthor}
+                  selectedTopic={selectedTopic}
+                  onTopicChange={setSelectedTopic}
+                  likedOnly={likedOnly}
+                  onLikedOnlyChange={setLikedOnly}
+                  hasActiveFilters={hasActiveFilters}
+                  onResetFilters={handleResetFilters}
+                  showCreateForm={showCreateForm}
+                  onToggleCreateForm={() => {
+                    setSendError("");
+                    setShowCreateForm(v => !v);
+                  }}
+                  onOpenCreate={handleOpenCreate}
+                  onCloseCreateForm={() => {
                     setSendError("");
                     setShowCreateForm(false);
                   }}
                   onCreatePost={handleCreatePost}
-                  attachedLocation={attachedPostLocation}
+                  showMap={showMap}
+                  onToggleMap={() => setShowMap(v => !v)}
+                  selectedLocation={selectedLocation}
+                  onSelectLocation={handleChooseMapLocation}
+                  attachedPostLocation={attachedPostLocation}
+                  onUseLocationForPost={handleUseLocationForPost}
                   onClearLocation={() => setAttachedPostLocation(null)}
+                  loading={loading}
+                  reloadingApi={reloadingApi}
+                  error={error}
+                  onReloadApi={handleReloadApi}
                   sending={sending}
                   sendError={sendError}
-                  textareaRef={composerTextareaRef}
-                />
-              )}
-
-              <SuggestedStrip
-                users={allMembers}
-                followedAuthors={followedAuthors}
-                onToggleFollow={handleToggleFollow}
-                onOpenUserProfile={handleOpenUserProfile}
-                onViewAll={() => handleSelectTab("members")}
-              />
-
-              {/* Buổi 8 (Bài 2 + Nâng cao A): Trạng thái Loading / Error của REST API */}
-              {loading && (
-                <div className="api-status-banner api-loading glass-card" role="status">
-                  ⏳ Đang tải bài viết từ API...
-                </div>
-              )}
-              {reloadingApi && (
-                <div className="api-status-banner api-loading glass-card" role="status">
-                  🔄 Đang tải lại bài viết từ REST API...
-                </div>
-              )}
-              {error && (
-                <div className="api-status-banner api-error glass-card" role="alert">
-                  ⚠️ {error}. Đang dùng dữ liệu mẫu.
-                </div>
-              )}
-
-              {showFeed ? (
-                <NewsFeed
-                  posts={visiblePosts}
+                  showFeed={showFeed}
+                  onToggleFeed={() => setShowFeed(prev => !prev)}
+                  showSearch={showSearch}
+                  searchQuery={searchQuery}
+                  onSearchChange={setSearchQuery}
+                  filterMode={filterMode}
+                  onFilterChange={setFilterMode}
                   savedPostIds={savedPostIds}
-                  currentUserFullName={userProfile.fullName}
-                  currentUserHandle={userProfile.handle}
-                  hasActiveFilters={hasActiveFilters}
-                  onResetFilters={handleResetFilters}
+                  onMarkAllPostsSeen={() => {
+                    markAllPostsSeenFor(userProfile.handle);
+                    setShowFeed(true);
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                  }}
+                  onOpenStory={handleOpenStory}
+                  onOpenCreateStory={() => setShowCreateStory(true)}
+                  onOpenLive={isOwn => setLiveModalState({ isOwnLive: Boolean(isOwn) })}
+                  onToggleFollow={handleToggleFollow}
+                  onOpenUserProfile={handleOpenUserProfile}
+                  onViewAllMembers={() => handleSelectTab("members")}
                   onSelectTopic={handleSelectTopic}
                   onToggleLike={handleToggleLike}
                   onDoubleTapLike={handleDoubleTapLike}
@@ -1761,203 +1698,271 @@ function App() {
                   onAddComment={handleAddComment}
                   onToggleCommentLike={handleToggleCommentLike}
                   onDeleteComment={handleDeleteComment}
-                  onDelete={handleDeletePost}
+                  onDeletePost={handleDeletePost}
+                  onOpenDetail={handleOpenDetail}
+                  onClickHashtag={handleClickHashtag}
+                  composerTextareaRef={composerTextareaRef}
+                />
+              }
+            />
+
+            <Route
+              path="/create"
+              element={
+                <CreatePostPage
+                  userProfile={userProfile}
+                  onAddPost={handleCreatePost}
+                  attachedLocation={attachedPostLocation}
+                  onClearLocation={() => setAttachedPostLocation(null)}
+                  sending={sending}
+                  sendError={sendError}
+                  textareaRef={composerTextareaRef}
+                />
+              }
+            />
+
+            <Route
+              path="/map"
+              element={
+                <MapPage
+                  selectedLocation={selectedLocation}
+                  onChooseLocation={handleChooseMapLocation}
+                  onUseLocationAndCreate={loc => handleUseLocationForPost(loc, true)}
+                />
+              }
+            />
+
+            <Route
+              path="/profile"
+              element={
+                <ProfilePage
+                  isOwnProfile={isViewingOwnProfile}
+                  isPrivateAccount={isPrivateAccount}
+                  profile={activeProfileData}
+                  allUsers={allMembers}
+                  posts={postsWithUserState}
+                  savedPostIds={savedPostIds}
+                  collections={collections}
+                  followedAuthors={followedAuthors}
+                  highlights={highlights}
+                  onAddHighlight={handleAddHighlight}
+                  onDeleteHighlight={handleDeleteHighlight}
+                  onAddCollection={handleAddCollection}
+                  onTogglePostCollection={handleTogglePostCollection}
+                  onEditProfile={() => setShowEditProfile(true)}
+                  onOpenSettings={() => handleSelectTab("settings")}
+                  onOpenAccountSwitcher={() => setShowAccountSwitcher(true)}
+                  onLogout={handleLogout}
+                  onShareProfile={handleShareProfile}
+                  onOpenCreate={handleOpenCreate}
+                  onToggleFollow={handleToggleFollow}
+                  onOpenMessage={handleOpenDirectMessage}
+                  onBackToOwnProfile={() => setViewingProfileAuthor(null)}
+                  onOpenFollowList={setFollowListMode}
+                  onOpenDetail={handleOpenDetail}
+                  onTogglePin={handleTogglePin}
+                />
+              }
+            />
+
+            <Route
+              path="/about"
+              element={
+                <AboutPage
+                  totalPosts={nonArchivedPosts.length}
+                  totalAccounts={accounts.length}
+                />
+              }
+            />
+
+            <Route path="/help" element={<HelpPage />} />
+
+            <Route
+              path="/explore"
+              element={
+                <ExploreView
+                  key={exploreTag}
+                  posts={nonArchivedPosts}
+                  users={allAccountsAsMembers}
+                  currentHandle={userProfile.handle}
+                  followedAuthors={followedAuthors}
+                  onToggleFollow={handleToggleFollow}
+                  initialTag={exploreTag}
+                  onClearInitialTag={() => setExploreTag("")}
                   onOpenDetail={handleOpenDetail}
                   onOpenAuthorProfile={handleOpenUserProfile}
-                  onClickHashtag={handleClickHashtag}
                 />
-              ) : (
-                <div className="ig-empty glass-card">
-                  <span className="empty-icon" aria-hidden="true">🧧</span>
+              }
+            />
+
+            <Route
+              path="/reels"
+              element={
+                <ReelsView
+                  reels={initialReels}
+                  followedAuthors={followedAuthors}
+                  onToggleFollow={handleToggleFollow}
+                  onOpenAuthorProfile={handleOpenUserProfile}
+                  onNotify={setStatusMessage}
+                />
+              }
+            />
+
+            <Route
+              path="/members"
+              element={
+                <MembersView
+                  users={allMembers}
+                  posts={nonArchivedPosts}
+                  followedAuthors={followedAuthors}
+                  onToggleFollow={handleToggleFollow}
+                  onSelectAuthor={handleSelectAuthorFromAnywhere}
+                  onOpenUserProfile={handleOpenUserProfile}
+                />
+              }
+            />
+
+            <Route
+              path="/messages"
+              element={
+                <MessagesView
+                  userProfile={userProfile}
+                  users={allMembers}
+                  dmNotes={initialDmNotes}
+                  myDmNote={myDmNote}
+                  onSaveMyDmNote={val => {
+                    setMyDmNote(val);
+                    setStatusMessage(
+                      val ? "💭 Đã cập nhật ghi chú Instagram Notes!" : "🗑️ Đã xóa ghi chú."
+                    );
+                  }}
+                  messagesByHandle={messagesByHandle}
+                  typingHandle={typingHandle}
+                  activeHandle={activeDmHandle}
+                  onSelectHandle={setActiveDmHandle}
+                  onSendMessage={handleSendMessage}
+                  onReactMessage={handleReactMessage}
+                  onOpenSharedPost={setDetailPostId}
+                  onOpenUserProfile={handleOpenUserProfile}
+                />
+              }
+            />
+
+            <Route
+              path="/notifications"
+              element={
+                <section className="ig-notifications glass-card" aria-label="Thông báo hoạt động">
+                  <div className="ig-notif-header">
+                    <div>
+                      <h1>🔔 Thông báo hoạt động</h1>
+                      <p>Theo dõi lượt thích, bình luận, theo dõi và bài viết mới</p>
+                    </div>
+                    {myNotifications.length > 0 && (
+                      <button
+                        type="button"
+                        className="composer-secondary-btn"
+                        onClick={() => {
+                          canPersistInteractionsRef.current = true;
+                          setNotifications(prev =>
+                            prev.filter(
+                              item =>
+                                (item.recipientHandle || "aulethanhtai").toLowerCase() !==
+                                myHandleLower
+                            )
+                          );
+                        }}
+                      >
+                        Xóa tất cả
+                      </button>
+                    )}
+                  </div>
+
+                  {myNotifications.length === 0 ? (
+                    <div className="ig-notif-empty">
+                      <span className="empty-icon" aria-hidden="true">🔕</span>
+                      <p>
+                        Chưa có thông báo mới cho @{userProfile.handle}. Khi người khác thích, bình luận hoặc theo dõi bạn, thông báo sẽ hiện ở đây!
+                      </p>
+                    </div>
+                  ) : (
+                    <ul className="ig-notif-list">
+                      {myNotifications.map(item => (
+                        <li key={item.id} className="ig-notif-item">
+                          <UserAvatar
+                            src={item.avatarImage}
+                            name={item.actor}
+                            color={item.avatarColor || "#b91c1c"}
+                            className="ig-notif-avatar"
+                          />
+                          <div className="ig-notif-content">
+                            <p>
+                              <strong>{item.actor}</strong> {item.message}
+                            </p>
+                            <span>{item.time}</span>
+                          </div>
+                          <span className="ig-notif-kind" aria-hidden="true">
+                            {item.type === "like"
+                              ? "❤️"
+                              : item.type === "comment"
+                              ? "💬"
+                              : item.type === "follow"
+                              ? "👤"
+                              : "📝"}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
+              }
+            />
+
+            <Route
+              path="/settings"
+              element={
+                <SettingsView
+                  key={userProfile.handle}
+                  userProfile={userProfile}
+                  accounts={accounts}
+                  users={allMembers}
+                  posts={postsWithUserState}
+                  hiddenPostIds={hiddenPostIds}
+                  closeFriendAuthors={closeFriendAuthors}
+                  isPrivateAccount={isPrivateAccount}
+                  darkMode={darkMode}
+                  autoReplyDm={autoReplyDm}
+                  onTogglePrivate={() => setIsPrivateAccount(prev => !prev)}
+                  onToggleDarkMode={() => setDarkMode(prev => !prev)}
+                  onToggleAutoReply={() => setAutoReplyDm(prev => !prev)}
+                  onToggleCloseFriend={handleToggleCloseFriend}
+                  onRestoreArchivedPost={handleRestoreArchivedPost}
+                  onUnhidePost={handleUnhidePost}
+                  onOpenAccountSwitcher={() => setShowAccountSwitcher(true)}
+                  onOpenEditProfile={() => setShowEditProfile(true)}
+                  onChangePassword={handleChangePassword}
+                  onImportJsonText={handleImportAccountsJson}
+                  onLogout={handleLogout}
+                  onResetDemo={handleResetDemo}
+                />
+              }
+            />
+
+            <Route
+              path="*"
+              element={
+                <section className="ig-empty glass-card spa-not-found" aria-label="Không tìm thấy trang">
+                  <span className="empty-icon" aria-hidden="true">🏮</span>
+                  <h2>Không tìm thấy trang.</h2>
                   <p>
-                    Bảng tin đang tạm ẩn. Nhấn <strong>Hiện bảng tin</strong> để mở lại feed đầu xuân!
+                    Đường dẫn <code>{routerLocation.pathname}</code> không tồn tại trong Letters Social 5.0.
                   </p>
-                </div>
-              )}
-            </>
-          )}
-
-          {activeTab === "explore" && (
-            <ExploreView
-              key={exploreTag}
-              posts={nonArchivedPosts}
-              users={allAccountsAsMembers}
-              currentHandle={userProfile.handle}
-              followedAuthors={followedAuthors}
-              onToggleFollow={handleToggleFollow}
-              initialTag={exploreTag}
-              onClearInitialTag={() => setExploreTag("")}
-              onOpenDetail={handleOpenDetail}
-              onOpenAuthorProfile={handleOpenUserProfile}
+                  <Link to="/" className="btn-tet btn-tet-sm spa-link-btn">
+                    🏠 Quay lại Trang chủ
+                  </Link>
+                </section>
+              }
             />
-          )}
-
-          {activeTab === "reels" && (
-            <ReelsView
-              reels={initialReels}
-              followedAuthors={followedAuthors}
-              onToggleFollow={handleToggleFollow}
-              onOpenAuthorProfile={handleOpenUserProfile}
-              onNotify={setStatusMessage}
-            />
-          )}
-
-          {activeTab === "members" && (
-            <MembersView
-              users={allMembers}
-              posts={nonArchivedPosts}
-              followedAuthors={followedAuthors}
-              onToggleFollow={handleToggleFollow}
-              onSelectAuthor={handleSelectAuthorFromAnywhere}
-              onOpenUserProfile={handleOpenUserProfile}
-            />
-          )}
-
-          {activeTab === "messages" && (
-            <MessagesView
-              userProfile={userProfile}
-              users={allMembers}
-              dmNotes={initialDmNotes}
-              myDmNote={myDmNote}
-              onSaveMyDmNote={val => {
-                setMyDmNote(val);
-                setStatusMessage(
-                  val ? "💭 Đã cập nhật ghi chú Instagram Notes!" : "🗑️ Đã xóa ghi chú."
-                );
-              }}
-              messagesByHandle={messagesByHandle}
-              typingHandle={typingHandle}
-              activeHandle={activeDmHandle}
-              onSelectHandle={setActiveDmHandle}
-              onSendMessage={handleSendMessage}
-              onReactMessage={handleReactMessage}
-              onOpenSharedPost={setDetailPostId}
-              onOpenUserProfile={handleOpenUserProfile}
-            />
-          )}
-
-          {activeTab === "notifications" && (
-            <section className="ig-notifications glass-card" aria-label="Thông báo hoạt động">
-              <div className="ig-notif-header">
-                <div>
-                  <h1>🔔 Thông báo hoạt động</h1>
-                  <p>Theo dõi lượt thích, bình luận, theo dõi và bài viết mới</p>
-                </div>
-                {myNotifications.length > 0 && (
-                  <button
-                    type="button"
-                    className="composer-secondary-btn"
-                    onClick={() => {
-                      canPersistInteractionsRef.current = true;
-                      setNotifications(prev =>
-                        prev.filter(
-                          item =>
-                            (item.recipientHandle || "aulethanhtai").toLowerCase() !==
-                            myHandleLower
-                        )
-                      );
-                    }}
-                  >
-                    Xóa tất cả
-                  </button>
-                )}
-              </div>
-
-              {myNotifications.length === 0 ? (
-                <div className="ig-notif-empty">
-                  <span className="empty-icon" aria-hidden="true">🔕</span>
-                  <p>
-                    Chưa có thông báo mới cho @{userProfile.handle}. Khi người khác thích, bình luận hoặc theo dõi bạn, thông báo sẽ hiện ở đây!
-                  </p>
-                </div>
-              ) : (
-                <ul className="ig-notif-list">
-                  {myNotifications.map(item => (
-                    <li key={item.id} className="ig-notif-item">
-                      <UserAvatar
-                        src={item.avatarImage}
-                        name={item.actor}
-                        color={item.avatarColor || "#b91c1c"}
-                        className="ig-notif-avatar"
-                      />
-                      <div className="ig-notif-content">
-                        <p>
-                          <strong>{item.actor}</strong> {item.message}
-                        </p>
-                        <span>{item.time}</span>
-                      </div>
-                      <span className="ig-notif-kind" aria-hidden="true">
-                        {item.type === "like"
-                          ? "❤️"
-                          : item.type === "comment"
-                          ? "💬"
-                          : item.type === "follow"
-                          ? "👤"
-                          : "📝"}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-          )}
-
-          {activeTab === "profile" && (
-            <ProfileView
-              isOwnProfile={isViewingOwnProfile}
-              isPrivateAccount={isPrivateAccount}
-              profile={activeProfileData}
-              allUsers={allMembers}
-              posts={postsWithUserState}
-              savedPostIds={savedPostIds}
-              collections={collections}
-              followedAuthors={followedAuthors}
-              highlights={highlights}
-              onAddHighlight={handleAddHighlight}
-              onDeleteHighlight={handleDeleteHighlight}
-              onAddCollection={handleAddCollection}
-              onTogglePostCollection={handleTogglePostCollection}
-              onEditProfile={() => setShowEditProfile(true)}
-              onOpenSettings={() => handleSelectTab("settings")}
-              onOpenAccountSwitcher={() => setShowAccountSwitcher(true)}
-              onLogout={handleLogout}
-              onShareProfile={handleShareProfile}
-              onOpenCreate={handleOpenCreate}
-              onToggleFollow={handleToggleFollow}
-              onOpenMessage={handleOpenDirectMessage}
-              onBackToOwnProfile={() => setViewingProfileAuthor(null)}
-              onOpenFollowList={setFollowListMode}
-              onOpenDetail={handleOpenDetail}
-              onTogglePin={handleTogglePin}
-            />
-          )}
-
-          {activeTab === "settings" && (
-            <SettingsView
-              key={userProfile.handle}
-              userProfile={userProfile}
-              accounts={accounts}
-              users={allMembers}
-              posts={postsWithUserState}
-              hiddenPostIds={hiddenPostIds}
-              closeFriendAuthors={closeFriendAuthors}
-              isPrivateAccount={isPrivateAccount}
-              darkMode={darkMode}
-              autoReplyDm={autoReplyDm}
-              onTogglePrivate={() => setIsPrivateAccount(prev => !prev)}
-              onToggleDarkMode={() => setDarkMode(prev => !prev)}
-              onToggleAutoReply={() => setAutoReplyDm(prev => !prev)}
-              onToggleCloseFriend={handleToggleCloseFriend}
-              onRestoreArchivedPost={handleRestoreArchivedPost}
-              onUnhidePost={handleUnhidePost}
-              onOpenAccountSwitcher={() => setShowAccountSwitcher(true)}
-              onOpenEditProfile={() => setShowEditProfile(true)}
-              onChangePassword={handleChangePassword}
-              onImportJsonText={handleImportAccountsJson}
-              onLogout={handleLogout}
-              onResetDemo={handleResetDemo}
-            />
-          )}
+          </Routes>
         </main>
 
         <SidebarRight

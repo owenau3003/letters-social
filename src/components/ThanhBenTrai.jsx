@@ -131,7 +131,11 @@ function SidebarLeft({
 
           <button
             type="button"
-            className={`ig-menu-item ${activeTab === "feed" && showCreateForm ? "active" : ""}`}
+            className={`ig-menu-item ${
+              activeTab === "create" || (activeTab === "feed" && showCreateForm)
+                ? "active"
+                : ""
+            }`}
             onClick={onOpenCreate}
             title="Tạo bài viết mới"
             aria-label="Tạo bài viết mới"
